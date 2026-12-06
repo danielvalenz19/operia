@@ -1,0 +1,12 @@
+node_modules/
+.next/
+.env
+.env.*
+!.env.example
+*.tsbuildinfo
+coverage/
+playwright-report/
+test-results/
+packages/database/src/generated/
+apps/web/next-env.d.ts
+.agents/skills/

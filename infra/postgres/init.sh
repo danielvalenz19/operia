@@ -1,0 +1,6 @@
+#!/usr/bin/env sh
+set -eu
+psql --username "$POSTGRES_USER" --dbname "$POSTGRES_DB" -v ON_ERROR_STOP=1 -v app_password="$OPERIA_APP_PASSWORD" <<'SQL'
+CREATE ROLE operia_app LOGIN PASSWORD :'app_password' NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS;
+REVOKE CREATE ON SCHEMA public FROM PUBLIC;
+SQL

@@ -1,0 +1,22 @@
+{
+  "name": "@operia/api",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch --import ../../scripts/api-env.mjs src/server.ts",
+    "check": "tsc -p tsconfig.json",
+    "test": "tsx --import ../../scripts/api-env.mjs --test test/*.test.ts"
+  },
+  "dependencies": {
+    "@operia/contracts": "workspace:*",
+    "@operia/database": "workspace:*",
+    "better-auth": "^1.7.0",
+    "express": "^5.0.0"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.0",
+    "@types/node": "^24.0.0",
+    "tsx": "^4.0.0",
+    "typescript": "~5.9.3"
+  }
+}

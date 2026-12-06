@@ -1,0 +1,21 @@
+name: operia
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: operia
+      POSTGRES_USER: operia_owner
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Ejecuta pnpm run local:init}
+      OPERIA_APP_PASSWORD: ${OPERIA_APP_PASSWORD:?Ejecuta pnpm run local:init}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-55432}:5432"
+    volumes:
+      - database:/var/lib/postgresql/data
+      - ./infra/postgres/init.sh:/docker-entrypoint-initdb.d/01-app-role.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U operia_owner -d operia"]
+      interval: 3s
+      timeout: 3s
+      retries: 15
+volumes:
+  database:
