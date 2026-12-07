@@ -1,5 +1,6 @@
 import { authPool } from "@operia/database";
 import { betterAuth } from "better-auth";
+import { twoFactor } from "better-auth/plugins";
 import { queueOperiaMail } from "./mail";
 
 const baseURL = process.env.BETTER_AUTH_URL;
@@ -9,6 +10,7 @@ if (!baseURL || !process.env.BETTER_AUTH_SECRET) {
 
 export const auth = betterAuth({
   appName: "Operia",
+  plugins: [twoFactor()],
   database: authPool,
   baseURL,
   emailVerification: {

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import type { Branch, Inventory, Workspace } from "@operia/contracts";
 import { message, request } from "../../lib/api";
 import { Button } from "../ui/button";
@@ -21,7 +21,8 @@ export function useRequest<T>(url: string | null) {
     return () => controller.abort();
   }, [url, version]);
   const current = state?.url === url ? state : undefined;
-  return { data: current?.data, error: current?.error, refresh: () => refresh((id) => id + 1) };
+  const reload = useCallback(() => refresh((id) => id + 1), []);
+  return { data: current?.data, error: current?.error, refresh: reload };
 }
 
 export function useBranches(space: Workspace) {

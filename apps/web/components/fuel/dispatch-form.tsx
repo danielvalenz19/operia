@@ -4,6 +4,7 @@ import { useState } from "react";
 import { fuelAmounts, fuelDispatchInput, fuelLabels, scaledInput, type FuelOverview, type FuelType } from "@operia/contracts";
 import { request } from "../../lib/api";
 import { ActionForm as FuelForm } from "../ui/action-form";
+import { FuelPaymentFields } from "./payment-fields";
 import { money } from "./format";
 
 export function DispatchForm({ base, data, onSaved, onConflict }: {
@@ -32,6 +33,7 @@ export function DispatchForm({ base, data, onSaved, onConflict }: {
       id, branchId: data.branchId, fuel: price?.fuel, expectedPriceId: price?.id, milliGallons,
       discountPerGallonCents: discount, type: credit ? "CREDIT" : "CASH",
       customerId: credit ? values.get("customerId") : undefined,
+      paymentMethod: values.get("paymentMethod") ?? undefined, cashShiftId: values.get("cashShiftId") || undefined,
       plate: values.get("plate"), voucher: values.get("voucher"),
     });
     if (!input.success || !(total > 0)) throw new Error("Revisá los galones, el descuento y el cliente.");
@@ -51,6 +53,7 @@ export function DispatchForm({ base, data, onSaved, onConflict }: {
       <option value="">Seleccioná un cliente</option>
       {data.customers.map((customer) => <option key={customer.id} value={customer.id}>{customer.name}</option>)}
     </select></label>}
+    {!credit && <FuelPaymentFields registers={data.cashRegisters} tracked={data.shiftTracking} />}
     <div className="field-pair">
       <label>Placa (opcional)<input className="op-input" name="plate" maxLength={20} spellCheck={false} /></label>
       <label>Vale (opcional)<input className="op-input" name="voucher" maxLength={60} spellCheck={false} /></label>

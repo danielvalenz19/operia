@@ -10,6 +10,8 @@ import { catalog } from "./catalog";
 import { checkout } from "./checkout";
 import { purchase } from "./purchase";
 import { stock } from "./stock";
+import { liveBilling } from "./live-billing";
+import { crm } from "./crm";
 
 export const operationsRouter = Router({ mergeParams: true });
-operationsRouter.use(catalog, purchase, orders, stock, cash, checkout, administration, reporting, integrations, events, assistant);
+operationsRouter.use(catalog, purchase, orders, stock, cash, checkout, administration, reporting, integrations, events, assistant, crm, liveBilling);

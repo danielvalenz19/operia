@@ -1,6 +1,6 @@
 # Operia · Alcance de operaciones
 
-El documento maestro v1.0 guía la implementación. El CRM queda pendiente del documento que aportará el usuario. Conversaciones, bandeja, conexión WhatsApp y transferencia humana dependen de ese alcance.
+El documento maestro v1.0 guía la implementación. Contactos y oportunidades ya están en el CRM inicial. Conversaciones, bandeja, conexión WhatsApp, cotizaciones y transferencia humana siguen el alcance de [CRM y ARM](crm-arm.md).
 
 ## Criterios verificables
 

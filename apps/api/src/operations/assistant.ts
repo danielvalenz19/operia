@@ -1,3 +1,4 @@
+import { requireLivePlan } from "./live-billing";
 import { Router } from "express";
 import { assistantInput, type AssistantReply } from "@operia/contracts";
 import { dateWindow } from "../inventory";
@@ -29,8 +30,9 @@ assistant.post<"/assistant", { slug: string }>("/assistant", async (req, res) =>
   const terms = [...new Set(input.question.toLowerCase().match(/[\p{L}\p{N}-]{3,}/gu) ?? [])]
     .filter((word) => !ignored.has(word)).slice(0, 6);
   const context = await scoped(res, req.params.slug, async (tx, organizationId) => {
+    await requireLivePlan(tx, organizationId, ["INTELLIGENCE"]);
     const profile = await tx.workspaceProfile.findUnique({ where: { organizationId }, select: { requestedPlan: true } });
-    if (profile?.requestedPlan !== "INTELLIGENCE") throw new ApiError(403, "El asistente usa el plan Intelligence.");
+    if (process.env.OPERIA_ENFORCE_LIVE_PLANS !== "true" && profile?.requestedPlan !== "INTELLIGENCE") throw new ApiError(403, "El asistente usa el plan Intelligence.");
     const branch = await requireBranch(tx, organizationId, input.branchId);
     if (!terms.length) return { branch: branch.name, products: [] };
     const eligible = await tx.product.findMany({

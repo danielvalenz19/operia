@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { Router } from "express";
 import { fiscalPrepareInput, planOptions } from "@operia/contracts";
 import { ApiError } from "../workspace";
+import { providerJson, recurrenteGateway as gateway } from "./provider";
 import { scoped, validate } from "./context";
 
 export const integrations = Router({ mergeParams: true });
@@ -14,33 +15,15 @@ function credentials(slug: string) {
   return { recurrente: recurrente?.startsWith("sk_test_") ? recurrente : undefined, fiscal };
 }
 
-async function providerJson(url: string, request: RequestInit) {
-  let response: Response;
-  try {
-    response = await fetch(url, { ...request, signal: AbortSignal.timeout(7500), redirect: "error" });
-  } catch {
-    throw new ApiError(502, "El proveedor no respondió. Revisá el estado de la prueba antes de repetir.");
-  }
-  if (!response.ok) throw new ApiError(502, "El proveedor rechazó la solicitud de prueba.");
-  const data: unknown = await response.json().catch(() => null);
-  if (!data || typeof data !== "object") throw new ApiError(502, "El proveedor devolvió una respuesta inválida.");
-  return data as Record<string, unknown>;
-}
-
-function gateway(path: string, key: string, body?: object) {
-  return providerJson(`https://app.recurrente.com/api/${path}`, {
-    method: body ? "POST" : "GET", headers: { "X-SECRET-KEY": key, ...(body && { "Content-Type": "application/json" }) },
-    body: body && JSON.stringify(body),
-  });
-}
-
 integrations.get<"/integrations", { slug: string }>("/integrations", async (req, res) => {
   const configured = credentials(req.params.slug);
   const result = await scoped(res, req.params.slug, async (tx, organizationId) => {
     const fiscal = await tx.fiscalConnection.findUnique({ where: { organizationId }, select: { status: true, checkedAt: true, taxId: true } });
     const profile = await tx.workspaceProfile.findUnique({ where: { organizationId }, select: { taxId: true, certifier: true } });
     const billing = await tx.billingAttempt.findUnique({ where: { organizationId },
-      select: { state: true, plan: true, amountCents: true, checkoutUrl: true, checkedAt: true },
+      select: { state: true, plan: true, amountCents: true, checkoutUrl: true, checkedAt: true,
+        subscriptionId: true, subscriptionStatus: true, subscriptionCheckedAt: true, currentPeriodEnd: true, nextPaymentAttemptAt: true, scheduledEnd: true },
+
     });
     const documents = await tx.fiscalPreparation.findMany({
       where: { organizationId }, orderBy: { createdAt: "desc" }, take: 50,
@@ -176,4 +159,38 @@ integrations.post<"/integrations/billing/check", { slug: string }>("/integration
     return tx.billingAttempt.findUnique({ where: { organizationId }, select: { state: true, checkedAt: true } });
   }, { owner: true, write: true });
   res.json(status);
+});
+
+function providerDate(value: unknown) {
+  if (value === null || value === undefined) return null;
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}T/.test(value)) throw new ApiError(502, "Fecha de suscripción inválida.");
+  const parsed = new Date(value);
+  if (Number.isNaN(parsed.getTime())) throw new ApiError(502, "Fecha de suscripción inválida.");
+  return parsed;
+}
+
+integrations.post<"/integrations/billing/subscription", { slug: string }>("/integrations/billing/subscription", async (req, res) => {
+  const key = credentials(req.params.slug).recurrente;
+  if (!key) throw new ApiError(409, "Falta la llave de sandbox de Recurrente para esta empresa.");
+  const linked = await scoped(res, req.params.slug, (tx, organizationId) => tx.billingAttempt.findUnique({
+    where: { organizationId }, select: { checkoutId: true, subscriptionId: true },
+  }), { owner: true });
+  if (!linked?.subscriptionId || !linked.checkoutId) throw new ApiError(409, "La suscripción aún no está vinculada al pago de prueba.");
+  const checkedAt = new Date();
+  const reply = await gateway(`subscriptions/${encodeURIComponent(linked.subscriptionId)}`, key);
+  const checkout = reply.checkout as { id?: unknown } | null | undefined;
+  const allowed = ["active", "paused", "past_due", "cancelled"];
+  if (reply.id !== linked.subscriptionId || checkout?.id !== linked.checkoutId || typeof reply.status !== "string" || !allowed.includes(reply.status)) {
+    throw new ApiError(502, "La suscripción de prueba no coincide con el checkout registrado.");
+  }
+  const snapshot = {
+    subscriptionStatus: reply.status, subscriptionCheckedAt: checkedAt,
+    currentPeriodEnd: providerDate(reply.current_period_end), nextPaymentAttemptAt: providerDate(reply.next_payment_attempt_at),
+    scheduledEnd: providerDate(reply.cancel_at),
+  };
+  await scoped(res, req.params.slug, (tx, organizationId) => tx.billingAttempt.updateMany({
+    where: { organizationId, ...linked, OR: [{ subscriptionCheckedAt: null }, { subscriptionCheckedAt: { lt: checkedAt } }] },
+    data: snapshot,
+  }), { owner: true, write: true });
+  res.json({ refreshed: true });
 });

@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { scaledInput, type CashOverview, type CatalogPage, type CatalogProduct, type Ticket, type Workspace } from "@operia/contracts";
+import { scaledInput, type CashOverview, type CatalogPage, type CatalogProduct, type ReceiptEmailStatus, type RegisterKind, type Ticket, type Workspace } from "@operia/contracts";
 import { message, request } from "../../lib/api";
 import { ActionForm } from "../ui/action-form";
+import { SelectField } from "../ui/select";
 import { Button } from "../ui/button";
 import { BranchSelect, Header, LoadState, Pager, localDateTime, money, operationsBase, useBranches, useRequest } from "./shared";
 
@@ -18,18 +19,51 @@ type CartItem = {
 };
 const methods = [{ id: "CASH", name: "Efectivo" }, { id: "CARD", name: "Tarjeta" }, { id: "TRANSFER", name: "Transferencia" }] as const;
 
-export function CashScreen({ space }: { space: Workspace }) {
-  const base = operationsBase(space);
+export function CashScreen({ space, canManage }: { space: Workspace; canManage: boolean }) {
   const { branches, branchId, setBranchId, error } = useBranches(space);
-  const shift = useRequest<CashOverview>(branchId ? `${base}/cash?branch=${branchId}` : null);
-  const [notice, setNotice] = useState("");
-  const current = shift.data?.current;
-  const saved = (text: string) => { setNotice(text); shift.refresh(); };
   return <>
     <Header title="Caja" text="Abrí el turno, registrá movimientos y conciliá el efectivo al cierre." actions={<BranchSelect branches={branches} branchId={branchId} onChange={setBranchId} />} />
+    {error && <p className="form-error" role="alert">{error}</p>}
+    {branchId && <CashDesk key={branchId} base={operationsBase(space)} branchId={branchId} kind="RETAIL" canManage={canManage} />}
+  </>;
+}
+
+export function CashDesk({ base, branchId, kind, canManage, onChanged, activityRevision }: {
+  base: string; branchId: string; kind: RegisterKind; canManage: boolean; onChanged?: () => void; activityRevision?: number;
+}) {
+  const path = `${base}/cash?branch=${branchId}&kind=${kind}`;
+  const primary = useRequest<CashOverview>(path);
+  const [selected, setSelected] = useState("");
+  const alternate = useRequest<CashOverview>(selected ? `${path}&register=${selected}` : null);
+  const shift = selected ? alternate : primary;
+  const [notice, setNotice] = useState("");
+  const current = shift.data?.current;
+  const { refresh: reloadPrimary } = primary;
+  const { refresh: reloadAlternate } = alternate;
+  useEffect(() => {
+    if (activityRevision === undefined) return;
+    reloadPrimary(); reloadAlternate();
+  }, [activityRevision, reloadPrimary, reloadAlternate]);
+  const saved = (text: string) => {
+    setNotice(text); primary.refresh();
+    if (selected) alternate.refresh();
+    onChanged?.();
+  };
+  return <>
+    <div className="ops-filters">
+      {primary.data && <div className="ops-field">
+        <label htmlFor={`register-desk-${kind}`}>Caja</label>
+        <SelectField id={`register-desk-${kind}`} label="Caja" value={selected || primary.data.registerId}
+          options={primary.data.registers.map((item) => ({ value: item.id, label: item.name, hint: item.openShiftId ? "Turno abierto" : "Turno cerrado" }))}
+          onChange={(id) => { setNotice(""); setSelected(id === primary.data?.registerId ? "" : id); }} />
+      </div>}
+      {canManage && <ActionForm label="Agregar caja" secondary onSaved={() => saved("Caja agregada.")}
+        onSave={(form, id) => request(`${base}/cash/registers`, { id, branchId, kind, name: form.get("name") })}
+        form={<label>Nombre de la caja<input name="name" className="op-input" minLength={2} maxLength={60} required /></label>} />}
+    </div>
     <p className="notice" role="status">{notice}</p>
     <section className="surface ops-panel" aria-label="Caja de la sucursal">
-      <LoadState active={!!shift.data} error={error ?? shift.error} retry={shift.refresh}>
+      <LoadState active={!!shift.data} error={primary.error ?? shift.error} retry={shift.refresh}>
         {current ? <>
           <div className="fuel-panel-heading"><div><h2>Caja abierta</h2><p className="muted">{localDateTime(current.openedAt)}</p></div>
             <div className="ops-actions">
@@ -56,7 +90,7 @@ export function CashScreen({ space }: { space: Workspace }) {
           </li>)}</ul> : <p className="ops-state muted">Aún no hay movimientos en esta caja.</p>}
         </> : <div className="fuel-panel-heading"><div><h2>Caja cerrada</h2><p className="muted">Registrá el fondo inicial para abrir el turno.</p></div>
           <ActionForm label="Abrir caja" onSaved={() => saved("Caja abierta.")}
-            onSave={(form, id) => request(`${base}/cash/open`, { id, branchId, openingCents: scaledInput(form.get("opening"), 2) })}
+            onSave={(form, id) => request(`${base}/cash/open`, { id, branchId, registerId: shift.data?.registerId, openingCents: scaledInput(form.get("opening"), 2) })}
             form={<label>Fondo inicial (Q)<input name="opening" className="op-input" inputMode="decimal" maxLength={11} defaultValue="0.00" required /></label>} />
         </div>}
       </LoadState>
@@ -72,19 +106,39 @@ export function CashScreen({ space }: { space: Workspace }) {
   </>;
 }
 
-export function CheckoutScreen({ space, goToCash, canManage }: { space: Workspace; canManage: boolean; goToCash: () => void }) {
+export function CheckoutScreen({ space, goToCash, canManage }: { space: Workspace; goToCash: () => void; canManage: boolean }) {
   const branches = useBranches(space);
   return <>
-    <Header title="Punto de venta" text="Registrá ventas de prueba y consultá su ticket interno." actions={
+    <Header title="Punto de venta" text="Registrá ventas y consultá su ticket interno." actions={
       <BranchSelect branches={branches.branches} branchId={branches.branchId} onChange={branches.setBranchId} />
     } />
     {branches.error && <p role="alert" className="form-error">{branches.error}</p>}
-    {branches.branchId && <Register key={branches.branchId} base={operationsBase(space)} branchId={branches.branchId} storage={`operia.cart.${space.id}.${branches.branchId}`} goToCash={goToCash} canManage={canManage} />}
+    {branches.branchId && <RegisterPicker key={branches.branchId} base={operationsBase(space)} branchId={branches.branchId}
+      storage={`operia.cart.${space.id}.${branches.branchId}`} goToCash={goToCash} canManage={canManage} />}
   </>;
 }
 
-function Register({ base, branchId, storage, goToCash, canManage }: { base: string; branchId: string; storage: string; canManage: boolean; goToCash: () => void }) {
-  const cash = useRequest<CashOverview>(`${base}/cash?branch=${branchId}`);
+function RegisterPicker({ base, branchId, storage, goToCash, canManage }: { base: string; branchId: string; storage: string; goToCash: () => void; canManage: boolean }) {
+  const lookup = useRequest<CashOverview>(`${base}/cash?branch=${branchId}`);
+  const [register, setRegister] = useState("");
+  const registerId = register || lookup.data?.registerId;
+  return <LoadState active={!!lookup.data} error={lookup.error} retry={lookup.refresh}>
+    {lookup.data && registerId && <>
+      <div className="ops-filters">
+        <div className="ops-field">
+          <label htmlFor="sale-register">Caja de venta</label>
+          <SelectField id="sale-register" label="Caja de venta" value={registerId} onChange={setRegister}
+            options={lookup.data.registers.map((item) => ({ value: item.id, label: item.name, hint: item.openShiftId ? "Turno abierto" : "Turno cerrado" }))} />
+        </div>
+      </div>
+      <Register key={registerId} base={base} branchId={branchId} registerId={registerId}
+        storage={registerId === branchId ? storage : `${storage}.${registerId}`} goToCash={goToCash} canManage={canManage} />
+    </>}
+  </LoadState>;
+}
+
+function Register({ base, branchId, registerId, storage, goToCash, canManage }: { base: string; branchId: string; registerId: string; storage: string; goToCash: () => void; canManage: boolean }) {
+  const cash = useRequest<CashOverview>(`${base}/cash?branch=${branchId}&register=${registerId}`);
   const [search, setSearch] = useState("");
   const [cart, setCart] = useState<CartItem[]>();
   const [page, setPage] = useState(1);
@@ -202,7 +256,9 @@ function Register({ base, branchId, storage, goToCash, canManage }: { base: stri
         <Pager page={page} total={sales.data?.total ?? 0} change={setPage} />
       </LoadState>
     </section>
-    <dialog className="cash-ticket" ref={ticketDialog} aria-labelledby="ticket-title" onClose={() => setTicket(undefined)}>
+    <dialog className="cash-ticket" ref={ticketDialog} aria-labelledby="ticket-title" onClose={(event) => {
+      if (event.target === event.currentTarget) setTicket(undefined);
+    }}>
       {ticket && <div className="dialog-content">
         <h2 id="ticket-title">Ticket interno {ticket.number}</h2>
         <p className="muted">{ticket.branch.name} · {localDateTime(ticket.createdAt)} · FEL pendiente de integración</p>
@@ -218,6 +274,7 @@ function Register({ base, branchId, storage, goToCash, canManage }: { base: stri
         </div>
         <ul className="ops-records">{ticket.payments.map((item) => <li key={item.id} className="ops-record"><span>{methods.find((method) => method.id === item.method)?.name}{item.reference ? ` · ${item.reference}` : ""}</span><strong>{money(item.amountCents)}</strong></li>)}</ul>
         {fiscalNotice && <p role="status" className="notice">{fiscalNotice}</p>}
+        <ReceiptEmails key={ticket.id} endpoint={`${base}/sales/${ticket.id}/receipt-emails`} />
         <div className="dialog-actions">
           {canManage && !ticket.returned && !ticket.returnedCents && <ActionForm label="Preparar datos FEL" secondary onSaved={() => setFiscalNotice("Datos guardados para revisión fiscal.")}
             onSave={(form) => request(`${base}/integrations/fel/prepare`, { saleId: ticket.id, recipient: form.get("recipient"), recipientId: form.get("recipientId") })}
@@ -241,6 +298,34 @@ function Register({ base, branchId, storage, goToCash, canManage }: { base: stri
       </div>}
     </dialog>
   </>;
+}
+
+const emailStates = { QUEUED: "En cola", SENDING: "Enviando", SENT: "Aceptado por correo", REVIEW: "Requiere revisión" };
+
+function ReceiptEmails({ endpoint }: { endpoint: string }) {
+  const list = useRequest<ReceiptEmailStatus[]>(endpoint);
+  const pending = list.data?.some((entry) => entry.state === "QUEUED" || entry.state === "SENDING");
+  useEffect(() => {
+    if (!pending) return;
+    const timer = window.setInterval(list.refresh, 2500);
+    return () => window.clearInterval(timer);
+  }, [pending, list.refresh]);
+
+  return <div className="ops-section">
+    <ActionForm label="Enviar comprobante por correo" secondary onSaved={list.refresh}
+      onSave={(form, id) => request(endpoint, { id, email: form.get("email") })}
+      form={<>
+        <label>Correo del cliente<input type="email" name="email" className="op-input" maxLength={254} required /></label>
+        <p className="muted">Verificá que el cliente haya solicitado el comprobante y que la dirección sea correcta.</p>
+      </>} />
+    {list.error && <div className="ops-section">
+      <p className="form-error" role="alert">{list.error}</p>
+      <Button variant="secondary" onClick={list.refresh}>Consultar estado del correo</Button>
+    </div>}
+    {list.data && list.data.length > 0 && <ul className="ops-records" aria-label="Correos del comprobante">
+      {list.data.map((entry) => <li className="ops-record" key={entry.id}><span>{entry.recipient}</span><span>{emailStates[entry.state]}</span></li>)}
+    </ul>}
+  </div>;
 }
 
 function PayForm({ cart, base, branchId, current, onSubmitId, onPaid, canManage }: {

@@ -55,3 +55,5 @@ export * from "./fuel";
 export * from "./operations";
 
 export * from "./administration";
+
+export * from "./crm";

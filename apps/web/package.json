@@ -9,6 +9,7 @@
   },
   "dependencies": {
     "@operia/contracts": "workspace:*",
+    "@radix-ui/react-select": "^2.4.2",
     "@radix-ui/react-slot": "^1.0.0",
     "csv-parse": "^7.0.3",
     "lucide-react": "^0.577.0",

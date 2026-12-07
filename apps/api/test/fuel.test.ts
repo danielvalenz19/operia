@@ -106,6 +106,16 @@ test("precios por estación, crédito opcional, cobros e integridad de los saldo
     const stationMovements = (await json(await send(`${fuel}?branch=${branchId}`, undefined, cookie))).movements;
     assert.deepEqual(stationMovements.volumes[0], { fuel: "REGULAR", received: 500125, dispensed: 270000 });
     assert.equal(stationMovements.receipts.length, 1);
+    const state = { id: randomUUID(), branchId, fuel: "REGULAR", businessDate: current.today, previousRevision: 0,
+      received: 500125, dispatched: 270000, tanks: [{ name: "T-1", opening: 100000, closing: 330125 }],
+      meters: [{ name: "S-1", opening: 1000000, closing: 1270000 }] };
+    assert.equal((await send(`${fuel}/closings`, { ...state, dispatched: 0 }, cookie)).status, 409);
+    assert.equal((await send(`${fuel}/closings`, state, second.cookie)).status, 404);
+    assert.equal((await json(await send(`${fuel}/closings`, state, cookie))).revision, 1);
+    assert.equal((await json(await send(`${fuel}/closings`, state, cookie))).revision, 1);
+    assert.equal((await send(`${fuel}/closings`, { ...state, id: randomUUID(), previousRevision: 1 }, cookie)).status, 422);
+    assert.equal((await json(await send(`${fuel}/closings`, { ...state, id: randomUUID(), previousRevision: 1, reason: "Revisión de lecturas" }, cookie))).revision, 2);
+
     const otherStation = (await json(await send(`${fuel}?branch=${anotherBranch}`, undefined, cookie))).movements;
     assert.deepEqual(otherStation.volumes[0], { fuel: "REGULAR", received: 0, dispensed: 0 });
     const yesterday = (await json(await send(`${fuel}?branch=${branchId}&day=${previousDay.toISOString().slice(0, 10)}`, undefined, cookie))).movements;

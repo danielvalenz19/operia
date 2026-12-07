@@ -62,18 +62,42 @@ test("activa Gasolineras y conserva el precio histórico al abonar", async ({ pa
     await page.getByRole("button", { name: "Registrar despacho" }).click();
     const dialog = page.getByRole("dialog", { name: "Registrar despacho" });
     await dialog.getByLabel("Galones", { exact: true }).fill("10");
-    await dialog.locator("select").nth(1).selectOption("credit");
+    await dialog.getByLabel("Tipo de venta").selectOption("credit");
     await dialog.locator("select[name=customerId]").selectOption({ label: "Flotilla de prueba" });
     await expect(dialog.getByText(new RegExp(`Q.?${value}\\.00`))).toBeVisible();
     await dialog.getByRole("button", { name: "Guardar" }).click();
     await expect(dialog).toBeHidden();
   }
 
+  const stationCash = page.getByRole("region", { name: "Caja de estación" });
+  await stationCash.getByRole("button", { name: "Abrir caja" }).click();
+  const opening = page.getByRole("dialog", { name: "Abrir caja" });
+  await opening.getByLabel("Fondo inicial (Q)").fill("100.00");
+  await opening.getByRole("button", { name: "Guardar" }).click();
+  await expect(stationCash.getByRole("heading", { name: "Caja abierta", exact: true })).toBeVisible();
+
   await setPrice("30");
   await sellOnCredit("300");
   await setPrice("32");
   await sellOnCredit("320");
   await expect(movements.getByText("20 gal despachados")).toBeVisible();
+  const physical = page.getByRole("region", { name: "Conciliación física" });
+  await physical.getByRole("button", { name: "Cerrar Regular" }).click();
+  const closing = page.getByRole("dialog", { name: "Cerrar Regular" });
+  await closing.getByText("Importar lecturas CSV").click();
+  await closing.getByLabel("Archivo de lecturas").setInputFiles({
+    name: "lecturas.csv", mimeType: "text/csv",
+    buffer: Buffer.from("tipo,equipo,inicial,final\ntanque,T-1,100,580.125\nsurtidor,S-1,1000,1020\n"),
+  });
+  await expect(closing.getByText("2 lecturas cargadas. Revisalas antes de guardar el cierre.")).toBeVisible();
+  await expect(closing.getByLabel("Identificador de tanque")).toHaveValue("T-1");
+  await closing.getByRole("button", { name: "Guardar" }).click();
+  await expect(physical.getByText("Revisión 1")).toBeVisible();
+  await expect(physical.getByText("Diferencia en tanques 0 gal")).toBeVisible();
+  await physical.getByText("Historial de lecturas").click();
+  await expect(physical.getByText(/Tanque T-1/)).toBeVisible();
+  await expect(physical.getByText(/Surtidor S-1/)).toBeVisible();
+
   await page.getByRole("button", { name: "Estado de cuenta de Flotilla de prueba" }).click();
   const statement = page.getByRole("dialog", { name: "Estado de cuenta", exact: true });
   const firstSale = statement.locator(".statement-list > li").filter({ hasText: /30\.00 por galón/ });
@@ -81,11 +105,24 @@ test("activa Gasolineras y conserva el precio histórico al abonar", async ({ pa
   await firstSale.getByRole("button", { name: "Registrar abono" }).click();
   const payment = page.getByRole("dialog", { name: "Registrar abono" });
   await payment.getByLabel("Importe del abono (Q)").fill("200");
+  await payment.getByLabel("Turno de efectivo").selectOption({ label: "Caja de estación" });
   await payment.getByRole("button", { name: "Guardar" }).click();
   await expect(firstSale).toContainText(/Pendiente Q.?100\.00/);
   await expect(firstSale).toContainText(/Abono Q.?200\.00/);
   await statement.getByRole("button", { name: "Cerrar estado de cuenta" }).click();
   await expect(page.getByRole("region", { name: "Cuentas por cobrar" })).toContainText(/Q.?420\.00/);
+  await page.getByRole("button", { name: "Registrar despacho" }).click();
+  const cashDispatch = page.getByRole("dialog", { name: "Registrar despacho" });
+  await cashDispatch.getByLabel("Galones", { exact: true }).fill("1");
+  await cashDispatch.getByLabel("Turno de efectivo").selectOption({ label: "Caja de estación" });
+  await cashDispatch.getByRole("button", { name: "Guardar" }).click();
+  await expect(cashDispatch).toBeHidden();
+  await expect(stationCash.locator(".fuel-quote")).toContainText(/Q.?332\.00/);
+  await stationCash.getByRole("button", { name: "Cerrar caja" }).click();
+  const closingCash = page.getByRole("dialog", { name: "Cerrar caja" });
+  await closingCash.getByLabel("Efectivo contado (Q)").fill("332.00");
+  await closingCash.getByRole("button", { name: "Guardar" }).click();
+  await expect(stationCash.getByText(/Diferencia Q.?0\.00/)).toBeVisible();
   await page.getByRole("combobox", { name: "Estación", exact: true }).selectOption({ label: "Sucursal principal" });
   await expect(page.locator(".fuel-price-grid")).toContainText("Sin precio");
   await expect(movements.getByText("500.125 gal recibidos")).toHaveCount(0);

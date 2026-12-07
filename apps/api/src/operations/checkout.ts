@@ -1,10 +1,10 @@
 import { Router } from "express";
-import { lotIdInput, operationPage, retailReturnInput, saleInput } from "@operia/contracts";
+import { lotIdInput, operationPage, receiptEmailInput, retailReturnInput, saleInput } from "@operia/contracts";
 import type { Transaction } from "@operia/database";
 import { ApiError } from "../workspace";
 import { dateWindow } from "../inventory";
 import { cashExpected, openShift } from "./cash";
-import { digest, onceOperation, requireBranch, scoped, validate } from "./context";
+import { dateOnly, digest, onceOperation, requireBranch, scoped, validate } from "./context";
 import { adjustLot, receiveUnits } from "./stock";
 
 export const checkout = Router({ mergeParams: true });
@@ -46,6 +46,53 @@ checkout.get<"/sales/:id", { slug: string; id: string }>("/sales/:id", async (re
   res.json(await scoped(res, req.params.slug, (tx, organizationId) => ticket(tx, organizationId, id), { checkout: true }));
 });
 
+const receiptSummary = { id: true, recipient: true, state: true, sentAt: true } as const;
+const emailCurrency = new Intl.NumberFormat("es-GT", { style: "currency", currency: "GTQ" });
+
+checkout.get<"/sales/:id/receipt-emails", { slug: string; id: string }>("/sales/:id/receipt-emails", async (req, res) => {
+  const saleId = validate(lotIdInput, req.params.id, "Ticket inválido.");
+  const records = await scoped(res, req.params.slug, async (tx, organizationId) => {
+    if (!await tx.retailSale.findUnique({ where: { organizationId_id: { organizationId, id: saleId } }, select: { id: true } })) {
+      throw new ApiError(404, "Ticket no encontrado.");
+    }
+    return tx.receiptEmail.findMany({ where: { organizationId, saleId }, select: receiptSummary, orderBy: { createdAt: "desc" } });
+  }, { checkout: true });
+  res.json(records);
+});
+
+checkout.post<"/sales/:id/receipt-emails", { slug: string; id: string }>("/sales/:id/receipt-emails", async (req, res) => {
+  const saleId = validate(lotIdInput, req.params.id, "Ticket inválido.");
+  const { id, email } = validate(receiptEmailInput, req.body, "Ingresá un correo electrónico válido.");
+  const queued = await scoped(res, req.params.slug, async (tx, organizationId, actorId) => {
+    const previous = await tx.receiptEmail.findUnique({ where: { organizationId_id: { organizationId, id } }, select: { ...receiptSummary, saleId: true } });
+    if (previous && (previous.saleId !== saleId || previous.recipient !== email)) throw new ApiError(409, "El intento corresponde a otro correo.");
+    const requestKey = { organizationId, saleId, recipient: email };
+    const duplicate = await tx.receiptEmail.findUnique({ where: { organizationId_saleId_recipient: requestKey }, select: receiptSummary });
+    if (duplicate) return duplicate;
+    const sale = await tx.retailSale.findUnique({ where: { organizationId_id: { organizationId, id: saleId } },
+      select: { number: true, totalCents: true, businessDate: true, returns: { select: { totalCents: true } } },
+    });
+    if (!sale) throw new ApiError(404, "Ticket no encontrado.");
+    if (await tx.receiptEmail.count({ where: { organizationId, saleId } }) >= 3) {
+      throw new ApiError(409, "Este comprobante ya tiene tres destinatarios registrados.");
+    }
+    const company = await tx.organization.findUniqueOrThrow({ where: { id: organizationId }, select: { name: true } });
+    const refunded = sale.returns.reduce((sum, entry) => sum + entry.totalCents, 0);
+    const body = [
+      company.name,
+      `Comprobante de venta ${sale.number} · ${dateOnly(sale.businessDate)}`,
+      `Total de la venta: ${emailCurrency.format(sale.totalCents / 100)}`,
+      ...(refunded ? [`Monto reintegrado: ${emailCurrency.format(refunded / 100)}`] : []),
+      "Este comprobante interno carece de validez como factura FEL.",
+    ].join("\n");
+    return tx.receiptEmail.create({
+      data: { ...requestKey, id, actorId, subject: `Comprobante de venta ${sale.number} · Operia`, body },
+      select: receiptSummary,
+    });
+  }, { write: true, checkout: true });
+  res.status(202).json(queued);
+});
+
 checkout.post<"/sales", { slug: string }>("/sales", async (req, res) => {
   const data = validate(saleInput, req.body, "Revisá el carrito, los pagos y el descuento.");
   const result = await scoped(res, req.params.slug, async (tx, organizationId, actorId, role) => {
@@ -57,7 +104,7 @@ checkout.post<"/sales", { slug: string }>("/sales", async (req, res) => {
       return ticket(tx, organizationId, data.id);
     }
     if (data.discountCents && role !== "OWNER") throw new ApiError(403, "El descuento requiere autorización de administrador.");
-    const shift = await openShift(tx, organizationId, data.shiftId);
+    const shift = await openShift(tx, organizationId, data.shiftId, "RETAIL");
     if (shift.branchId !== data.branchId) throw new ApiError(409, "Esa caja corresponde a otra sucursal.");
     const { start } = dateWindow();
 
@@ -133,7 +180,7 @@ checkout.post<"/sales/returns", { slug: string }>("/sales/returns", async (req, 
     if (sale.payments.some((payment) => payment.method !== "CASH")) {
       throw new ApiError(409, "Esta devolución requiere conciliación con el medio de pago externo.");
     }
-    const shift = await openShift(tx, organizationId, data.shiftId);
+    const shift = await openShift(tx, organizationId, data.shiftId, "RETAIL");
     if (shift.branchId !== sale.branchId) throw new ApiError(409, "La caja debe corresponder a la sucursal de la venta.");
     const selection = data.items ?? sale.items.filter((line) => line.returned < line.quantity)
       .map((line) => ({ lineId: line.id, quantity: line.quantity - line.returned }));

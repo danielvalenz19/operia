@@ -4,12 +4,16 @@ La interfaz operativa se siente como un registro de inventario ordenado. El prod
 
 ## Tokens
 
-Usa los valores de `apps/web/public/brand/operia.css`. Marca y acción ciruela `#632546`, acento durazno `#F0B499`, navegación oscura `#402236`, fondo `#FBF6F4` y superficies blancas. La tipografía es Poppins local. Usa Lucide para iconos. Radios de 8 px en controles y 12 px en superficies. Ritmo de 4 y 8 px.
+El kit Sello en `apps/web/public/brand/operia.css` aporta la marca, los logotipos y el ciruela `#632546`. La aplicación usa un fondo papel `#F6F4F1`, superficies claras, navegación tinta `#29252A` y ciruela para la acción principal y la selección. Poppins local en títulos, sans del sistema para navegación, controles y tablas. Los números de inventario usan cifras tabulares. Los iconos Lucide acompañan etiquetas breves.
 
 ## Pantallas operativas
 
-Prioriza búsqueda y lectura de tablas, con etiquetas visibles, foco claro y estados de carga, vacío, error y resultado. En tablet, los filtros se apilan. En móvil, cada lote muestra producto, estado y vencimiento en una ficha legible sin desplazar la página de lado. Los formularios conservan valores al fallar. Los diálogos nativos manejan foco y cierre por teclado. La landing podrá usar la misma marca con una composición editorial y capturas reales de la aplicación.
+La navegación separa General, Operación y Administración. En móvil, un selector abre los módulos disponibles según el rol. Los selectores de empresa y filtros de inventario comparten un menú con selección visible, navegación por teclado y restitución de foco al cerrar. Los formularios conservan valores al fallar y los diálogos usan el comportamiento modal del navegador.
+
+La tabla de inventario presenta fecha y estado de vencimiento juntos. El encabezado indica que el orden es ascendente y el código abre el historial del lote. En móvil, la fecha y el estado quedan al lado del producto. Prioriza el espacio para nombres de producto, la búsqueda por SKU y el cambio de sucursal.
 
 ## Gasolineras
 
 Mostrar arriba el precio vigente por combustible y su fecha efectiva, con la estación a la vista. Antes de guardar un despacho, mostrar el precio por galón y el total. Las cuentas por cobrar muestran los saldos de la empresa; el estado de cuenta conserva la estación de cada despacho.
+
+En conciliación física, mostrar el día, las diferencias en galones y el estado de cada combustible antes del detalle de lecturas. El historial de revisiones queda disponible debajo del cierre correspondiente.

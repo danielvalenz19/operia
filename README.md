@@ -1,13 +1,13 @@
 # Operia
 
-Aplicación web de gestión comercial. La primera entrega local cubre identidad, empresa e inventario por lote.
+Aplicación web responsiva de gestión comercial para farmacias, comercios y gasolineras. La [documentación de entrega](docs/estado-entrega.md) reúne las funciones, los flujos de prueba, la arquitectura y el alcance pendiente.
 
 ## Desarrollo local
 
 Requiere Node.js 24, pnpm 11 y Docker con Compose.
 
 ```sh
-pnpm install
+pnpm install --frozen-lockfile
 pnpm run local:init
 pnpm db:up
 pnpm db:migrate
@@ -48,5 +48,5 @@ scripts/check-local-restore.sh
 
 La prueba de restauración usa una base temporal y elimina el archivo de trabajo al finalizar. La base principal sigue sirviendo la aplicación durante la prueba.
 
-- [Estado frente al documento maestro](docs/estado-entrega.md)
+- [Documentación y estado de entrega](docs/estado-entrega.md)
 - [Configuración de despliegue e integraciones](docs/despliegue.md)

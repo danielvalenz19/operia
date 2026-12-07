@@ -73,7 +73,7 @@ administration.post<"/branches", { slug: string }>("/branches", async (req, res)
 administration.get<"/support", { slug: string }>("/support", async (req, res) => {
   const requests = await scoped(res, req.params.slug, (tx, organizationId) => tx.supportRequest.findMany({
     where: { organizationId }, orderBy: { createdAt: "desc" }, take: 50, select: {
-      id: true, subject: true, description: true, priority: true, createdAt: true,
+      id: true, subject: true, description: true, priority: true, status: true, createdAt: true,
     },
   }), { owner: true });
   res.json({ requests });

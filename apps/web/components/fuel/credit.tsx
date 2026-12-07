@@ -1,10 +1,11 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
-import { fuelCustomerInput, fuelLabels, fuelPaymentInput, scaledInput, type FuelCustomer, type FuelDispatch, type FuelOverview, type FuelStatement } from "@operia/contracts";
+import { fuelCustomerInput, fuelLabels, fuelPaymentInput, fuelPaymentLabels, scaledInput, type FuelCustomer, type FuelDispatch, type FuelOverview, type FuelStatement } from "@operia/contracts";
 import { message, request } from "../../lib/api";
 import { Button } from "../ui/button";
 import { ActionForm as FuelForm } from "../ui/action-form";
+import { FuelPaymentFields } from "./payment-fields";
 import { dateLabel, gallons, money, paymentDateLabel } from "./format";
 
 export function CreditPanel({ base, data, onChange }: { base: string; data: FuelOverview; onChange: (text: string) => void }) {
@@ -81,7 +82,7 @@ function StatementDialog({ customer, base, today, onChange }: {
     <Button variant="secondary" aria-label={`Estado de cuenta de ${customer.name}`} onClick={() => {
       setFeedback(""); setPage(1); setResult(undefined); setOpen(true); ref.current?.showModal();
     }}>Estado de cuenta</Button>
-    <dialog className="fuel-statement" ref={ref} aria-labelledby={titleId} onClose={() => setOpen(false)}>
+    <dialog className="fuel-statement" ref={ref} aria-labelledby={titleId} onClose={(event) => { if (event.target === event.currentTarget) setOpen(false); }}>
       {open && <div className="dialog-content">
         <div className="fuel-panel-heading"><div><h2 id={titleId}>Estado de cuenta</h2><p className="muted">{customer.name}</p></div>
           <Button variant="secondary" onClick={() => ref.current?.close()}>Cerrar estado de cuenta</Button>
@@ -97,13 +98,13 @@ function StatementDialog({ customer, base, today, onChange }: {
               <small>{money(dispatch.unitPriceCents)} por galón{dispatch.discountCents > 0 ? ` · Descuento ${money(dispatch.discountCents)}` : ""} · Total {money(dispatch.totalCents)}</small>
               {dispatch.dueOn && <small>Vence {dateLabel(dispatch.dueOn)}</small>}
               {dispatch.payments.length > 0 && <ul className="fuel-payment-list" aria-label="Abonos">{dispatch.payments.map((item) =>
-                <li key={item.id}>Abono {money(item.amountCents)} · {paymentDateLabel(item.createdAt)}{item.reference ? ` · ${item.reference}` : ""}</li>
+                <li key={item.id}>Abono {money(item.amountCents)} · {paymentDateLabel(item.createdAt)}{item.paymentMethod ? ` · ${fuelPaymentLabels[item.paymentMethod]}` : ""}{item.reference ? ` · ${item.reference}` : ""}</li>
               )}</ul>}
             </div>
             <div className="fuel-list-actions">
               {dispatch.outstandingCents ? <>
                 <span className={dispatch.dueOn && dispatch.dueOn < today ? "op-badge op-badge-danger" : "op-badge op-badge-warning"}>{dispatch.dueOn && dispatch.dueOn < today ? "Vencido" : "Pendiente"} {money(dispatch.outstandingCents)}</span>
-                <PaymentForm dispatch={dispatch} base={base} onPaid={paid} />
+                <PaymentForm dispatch={dispatch} base={base} onPaid={paid} cash={result.cash.find((entry) => entry.branchId === dispatch.branch.id)} />
               </> : <span className="op-badge op-badge-success">Pagado</span>}
             </div>
           </li>)}</ul>}
@@ -116,16 +117,17 @@ function StatementDialog({ customer, base, today, onChange }: {
   </>;
 }
 
-function PaymentForm({ dispatch, base, onPaid }: { dispatch: FuelDispatch; base: string; onPaid: () => void }) {
+function PaymentForm({ dispatch, base, onPaid, cash }: { dispatch: FuelDispatch; base: string; onPaid: () => void; cash?: FuelStatement["cash"][number] }) {
   return <FuelForm label="Registrar abono" secondary onSaved={onPaid}
     onSave={async (data, id) => {
-      const input = fuelPaymentInput.safeParse({ id, dispatchId: dispatch.id, amountCents: scaledInput(data.get("amount"), 2), reference: data.get("reference") });
+      const input = fuelPaymentInput.safeParse({ id, dispatchId: dispatch.id, amountCents: scaledInput(data.get("amount"), 2), reference: data.get("reference"), paymentMethod: data.get("paymentMethod") ?? undefined, cashShiftId: data.get("cashShiftId") || undefined });
       if (!input.success) throw new Error("Ingresá un importe válido.");
       return request(`${base}/payments`, input.data);
     }}
     form={<>
       <p className="muted">Saldo del despacho {money(dispatch.outstandingCents)}</p>
       <label>Importe del abono (Q)<input className="op-input" name="amount" inputMode="decimal" required maxLength={13} /></label>
+      <FuelPaymentFields registers={cash?.registers ?? []} tracked={!!cash?.tracked} />
       <label>Referencia (opcional)<input className="op-input" name="reference" maxLength={80} /></label>
     </>} />;
 }

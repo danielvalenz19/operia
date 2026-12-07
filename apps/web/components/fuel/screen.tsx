@@ -5,6 +5,9 @@ import { Fuel, RefreshCw } from "lucide-react";
 import { fuelLabels, fuelPriceInput, fuelReceiptInput, fuelStationInput, fuels, scaledInput, type Branch, type FuelOverview, type Workspace } from "@operia/contracts";
 import { message, request } from "../../lib/api";
 import { Button } from "../ui/button";
+import { FuelClosingPanel } from "./closing";
+import { CashDesk } from "../operations/checkout";
+import { operationsBase } from "../operations/shared";
 import { CreditPanel } from "./credit";
 import { DispatchForm } from "./dispatch-form";
 import { dateLabel, gallons, money } from "./format";
@@ -176,6 +179,8 @@ export function FuelScreen({ space }: { space: Workspace }) {
             <HistoryPager kind="recepciones" page={receiptPage} next={data.movements.hasMoreReceipts} onPage={setReceiptPage} />
           </details>}
         </section>}
+        {data.branchId && data.movements && <FuelClosingPanel base={base} branchId={data.branchId}
+          movements={data.movements} onSaved={saved} refresh={refresh} />}
         <section className="surface fuel-panel" aria-labelledby="fuel-dispatch-title">
           <div className="fuel-panel-heading">
             <div><h2 id="fuel-dispatch-title">Despachos</h2><p className="muted">Historial de la estación seleccionada.</p></div>
@@ -193,6 +198,10 @@ export function FuelScreen({ space }: { space: Workspace }) {
           <HistoryPager kind="despachos" page={dispatchPage} next={data.hasMoreDispatches} onPage={setDispatchPage} />
         </section>
         {(data.settings.creditEnabled || data.customers.length > 0) && <CreditPanel base={base} data={data} onChange={saved} />}
+        {data.branchId && <section className="fuel-sections" aria-labelledby="fuel-cash-title">
+          <h2 id="fuel-cash-title">Caja de estación</h2>
+          <CashDesk key={data.branchId} base={operationsBase(space)} branchId={data.branchId} kind="FUEL" canManage onChanged={refresh} activityRevision={requestId} />
+        </section>}
         <section className="surface fuel-panel fuel-panel-heading" aria-labelledby="fuel-settings-title">
           <div><h2 id="fuel-settings-title">Configuración de crédito</h2>
             <p className="muted">{data.settings.creditEnabled ? "Esta empresa admite despachos a crédito." : "Esta empresa registra despachos al contado."}</p></div>

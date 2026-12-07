@@ -11,6 +11,7 @@ type EventPayload = {
   amount_in_cents?: unknown;
   currency?: unknown;
   checkout?: { id?: unknown; live_mode?: unknown };
+  subscription?: { id?: unknown };
 };
 
 export const recurrenteWebhook = express.Router();
@@ -41,8 +42,18 @@ recurrenteWebhook.post("/", express.raw({ type: "application/json", limit: "128k
     || !Number.isInteger(event.amount_in_cents) || event.amount_in_cents < 1 || event.amount_in_cents > 100000000 || event.currency !== "GTQ") {
     throw new ApiError(400, "Revisá el identificador, monto y moneda informados.");
   }
-  const [result] = await db.$queryRaw<{ recorded: boolean }[]>`
-    SELECT operia_recurrente_paid(${id}, ${event.checkout.id}, ${event.id}, ${event.amount_in_cents}::int) AS recorded
-  `;
-  res.status(result?.recorded ? 200 : 202).json({ accepted: !!result?.recorded });
+  const checkoutId = event.checkout.id;
+  const intentId = event.id;
+  const amount = event.amount_in_cents;
+  const subscriptionId = event.subscription?.id;
+  const recorded = await db.$transaction(async (tx) => {
+    const [result] = await tx.$queryRaw<{ recorded: boolean }[]>`
+      SELECT operia_recurrente_paid(${id}, ${checkoutId}, ${intentId}, ${amount}::int) AS recorded
+    `;
+    if (result?.recorded && typeof subscriptionId === "string" && /^su_[A-Za-z0-9]{1,90}$/.test(subscriptionId)) {
+      await tx.$queryRaw`SELECT operia_link_test_subscription(${id}, ${checkoutId}, ${intentId}, ${subscriptionId})::text`;
+    }
+    return !!result?.recorded;
+  });
+  res.status(recorded ? 200 : 202).json({ accepted: recorded });
 });

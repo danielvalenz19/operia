@@ -51,29 +51,52 @@ test("registro, empresa y consulta de lotes desde el navegador", async ({ page }
   await expect(page.getByText("Ningún lote coincide con los filtros.")).toBeVisible();
   await page.getByRole("button", { name: "Limpiar filtros" }).click();
   await expect(row).toBeVisible();
-  await page.getByRole("combobox", { name: "Estado", exact: true }).selectOption("current");
+  const status = page.getByRole("combobox", { name: "Estado", exact: true });
+  await status.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("listbox")).toBeVisible();
+  if (process.env.OPERIA_SHOTS) await page.screenshot({ path: `${process.env.OPERIA_SHOTS}/inventory-status.png` });
+  await page.keyboard.press("Escape");
+  await expect(status).toBeFocused();
+  await status.press("Enter");
+  await page.keyboard.press("End");
+  await expect(page.getByRole("option", { name: "Vigente", exact: true })).toBeFocused();
+  await page.keyboard.press("Enter");
   await expect(page.getByText("Ningún lote coincide con los filtros.")).toBeVisible();
-  await page.getByRole("combobox", { name: "Estado", exact: true }).selectOption("expired");
+  await status.click();
+  await page.getByRole("option", { name: "Vencido", exact: true }).click();
   await expect(row).toBeVisible();
 
-  await page.getByRole("combobox", { name: "Empresa", exact: true }).selectOption("__new__");
+  const organization = page.getByRole("combobox", { name: "Empresa", exact: true });
+  await organization.click();
+  if (process.env.OPERIA_SHOTS) await page.screenshot({ path: `${process.env.OPERIA_SHOTS}/inventory-company.png` });
+  await page.getByRole("option", { name: "Crear otra empresa" }).click();
   await page.getByLabel("Nombre comercial").fill("Farmacia Norte");
   await page.getByLabel("Identificador del espacio").fill(`farmacia-norte-${id}`);
   await page.getByRole("button", { name: "Crear empresa" }).click();
   await expect(page.getByText("Todavía no hay lotes registrados.")).toBeVisible();
-  await page.getByRole("combobox", { name: "Empresa", exact: true }).selectOption(`farmacia-central-${id}`);
+  await organization.click();
+  await page.getByRole("option", { name: "Farmacia Central", exact: true }).click();
   await expect(row).toBeVisible();
 
   await page.reload();
   await expect(row).toBeVisible();
+  await expect(page.getByRole("complementary")).toHaveCount(1);
   for (const width of [1440, 768, 390, 320]) {
     await page.setViewportSize({ width, height: 900 });
     const sizes = await page.evaluate(() => ({ width: innerWidth, scroll: document.documentElement.scrollWidth }));
     expect(sizes.scroll).toBe(sizes.width);
     if (process.env.OPERIA_SHOTS && [1440, 390].includes(width)) {
-      await page.screenshot({ path: `${process.env.OPERIA_SHOTS}/inventory-${width}.png`, fullPage: true });
+      await page.screenshot({ path: `${process.env.OPERIA_SHOTS}/inventory-${width}.png` });
     }
   }
+  const module = page.getByRole("combobox", { name: "Módulo", exact: true });
+  await module.click();
+  await page.getByRole("option", { name: "Catálogo", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Catálogo", exact: true })).toBeVisible();
+  await module.click();
+  await page.getByRole("option", { name: "Inventario", exact: true }).click();
+  await expect(row).toBeVisible();
 
   await page.getByRole("button", { name: "Cerrar sesión" }).click();
   await expect(page.getByRole("heading", { name: "Iniciá sesión" })).toBeVisible();

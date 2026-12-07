@@ -1,12 +1,14 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
-import { ArrowDownToLine, ArrowRight, Boxes, CalendarClock, ChevronLeft, ChevronRight, Fuel, LogOut, Package, Search } from "lucide-react";
+import { Activity, ArrowDown, ArrowDownToLine, ArrowRight, ArrowUpRight, BarChart3, BookOpen, Boxes, Building2, CalendarClock, ChevronLeft, ChevronRight, CircleHelp, Fuel, House, LogOut, Package, Plus, Plug, ReceiptText, Users, Search, Settings2, ShoppingCart, Sparkles, Wallet, X, type LucideIcon } from "lucide-react";
 import { receiptInput, workspaceInput, type Inventory, type Lot, type LotHistory, type Workspace } from "@operia/contracts";
 import { Button } from "../components/ui/button";
+import { SelectField } from "../components/ui/select";
 
 import { message, request, RequestError } from "../lib/api";
 import { CashScreen, CheckoutScreen } from "../components/operations/checkout";
+import { CrmScreen } from "../components/operations/crm";
 import { AssistantScreen } from "../components/operations/assistant";
 import { CatalogScreen } from "../components/operations/catalog";
 import { ActivityScreen, KardexScreen, LotActions, kinds } from "../components/operations/kardex";
@@ -32,6 +34,7 @@ function FormError({ text }: { text: string }) {
 
 function Account({ onSuccess }: { onSuccess: () => Promise<void> }) {
   const [register, setRegister] = useState(false);
+  const [challenge, setChallenge] = useState<"totp" | "backup">();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -41,14 +44,39 @@ function Account({ onSuccess }: { onSuccess: () => Promise<void> }) {
     setBusy(true);
     setError("");
     try {
-      await request(`/api/auth/${register ? "sign-up" : "sign-in"}/email`, register ? { ...values, callbackURL: window.location.pathname + window.location.search } : values);
+      if (challenge) {
+        await request(`/api/auth/two-factor/${challenge === "totp" ? "verify-totp" : "verify-backup-code"}`, { ...values, trustDevice: false });
+      } else {
+        const result = await request<{ twoFactorRedirect?: boolean }>(
+          `/api/auth/${register ? "sign-up" : "sign-in"}/email`, register ? { ...values, callbackURL: window.location.pathname + window.location.search } : values,
+        );
+        if (result.twoFactorRedirect) { setChallenge("totp"); return; }
+      }
       await onSuccess();
     } catch (failure) {
-      setError(failure instanceof RequestError && failure.status === 401 ? "Revisá tu correo y contraseña." : message(failure));
+      setError(challenge ? "Revisá el código del autenticador e intentá de nuevo." : failure instanceof RequestError && failure.status === 401 ? "Revisá tu correo y contraseña." : message(failure));
     } finally {
       setBusy(false);
     }
   }
+
+  if (challenge) return <main className="access">
+    <div className="access-brand"><Logo inverted /></div>
+    <section className="access-panel" aria-labelledby="mfa-title">
+      <h1 id="mfa-title">Verificá tu identidad</h1>
+      <p className="muted">Ingresá {challenge === "totp" ? "el código de tu app de autenticación." : "un código de recuperación."}</p>
+      <form className="stack-form" onSubmit={submit}>
+        <label>Código<input key={challenge} name="code" className="op-input" inputMode={challenge === "totp" ? "numeric" : "text"}
+          pattern={challenge === "totp" ? "[0-9]{6}" : undefined} autoComplete="one-time-code" required /></label>
+        <FormError text={error} />
+        <Button disabled={busy}>Verificar</Button>
+      </form>
+      <button type="button" className="text-button" onClick={() => { setError(""); setChallenge(challenge === "totp" ? "backup" : "totp"); }}>
+        {challenge === "totp" ? "Usar código de recuperación" : "Usar app de autenticación"}
+      </button>
+      <button type="button" className="text-button account-help" onClick={() => { setError(""); setChallenge(undefined); }}>Volver al inicio de sesión</button>
+    </section>
+  </main>;
 
   return (
     <main className="access">
@@ -181,16 +209,27 @@ function Status({ status }: { status: Lot["status"] }) {
 function LotsTable({ lots, onSelect }: { lots: Lot[]; onSelect: (lot: Lot) => void }) {
   return (
     <div className="table-frame" tabIndex={0} role="region" aria-label="Tabla de lotes">
-      <table role="table">
-        <thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">Producto</th><th role="columnheader" scope="col">Lote</th><th role="columnheader" scope="col">Sucursal</th><th role="columnheader" scope="col">Vencimiento</th><th role="columnheader" scope="col" className="number">Unidades</th><th role="columnheader" scope="col">Estado</th></tr></thead>
+      <table className="lots-table" role="table">
+        <thead role="rowgroup"><tr role="row">
+          <th role="columnheader" scope="col">Producto</th>
+          <th role="columnheader" scope="col">Lote</th>
+          <th role="columnheader" scope="col">Sucursal</th>
+          <th role="columnheader" scope="col" className="number">Unidades</th>
+          <th role="columnheader" scope="col" aria-sort="ascending"><span className="lot-sort">Vencimiento <ArrowDown size={13} aria-hidden /></span></th>
+        </tr></thead>
         <tbody role="rowgroup">{lots.map((lot) => (
           <tr role="row" key={lot.id}>
             <th role="rowheader" scope="row" className="lot-product"><span>{lot.product.name}</span><small className="muted">{lot.product.sku}</small></th>
-            <td role="cell" className="lot-code"><span className="mobile-cell-label" aria-hidden>Lote</span><button className="table-link" onClick={() => onSelect(lot)} aria-label={`Ver lote ${lot.code} de ${lot.product.name}`}>{lot.code}</button></td>
+            <td role="cell" className="lot-code"><span className="mobile-cell-label" aria-hidden>Lote</span><button type="button" className="table-link" onClick={() => onSelect(lot)} aria-label={`Ver lote ${lot.code} de ${lot.product.name}`}><span>{lot.code}</span><ArrowUpRight size={13} aria-hidden /></button></td>
             <td role="cell" className="lot-branch"><span className="mobile-cell-label" aria-hidden>Sucursal</span>{lot.branch.name}</td>
-            <td role="cell" className="date lot-date"><span className="mobile-cell-label" aria-hidden>Vencimiento</span>{lot.expiresAt ? <time dateTime={lot.expiresAt}>{formatDate.format(new Date(lot.expiresAt))}</time> : "Sin vencimiento"}</td>
             <td role="cell" className="number lot-quantity"><span className="mobile-cell-label" aria-hidden>Unidades</span>{formatUnits.format(lot.quantity)}</td>
-            <td role="cell" className="lot-status">{lot.quarantined ? <span className="op-badge op-badge-danger">Cuarentena</span> : <Status status={lot.status} />}</td>
+            <td role="cell" className="lot-expiry">
+              <span className="mobile-cell-label" aria-hidden>Vencimiento</span>
+              <div className="lot-expiry-value">
+                {lot.expiresAt ? <time dateTime={lot.expiresAt}>{formatDate.format(new Date(lot.expiresAt))}</time> : <span>Sin vencimiento</span>}
+                {lot.quarantined ? <span className="op-badge op-badge-danger">Cuarentena</span> : <Status status={lot.status} />}
+              </div>
+            </td>
           </tr>
         ))}</tbody>
       </table>
@@ -264,45 +303,55 @@ function InventoryScreen({ space }: { space: Workspace }) {
 
   const pages = inventory ? Math.max(1, Math.ceil(inventory.total / inventory.pageSize)) : 1;
   const filtered = !!(filters.q || filters.branch || filters.status !== "all");
+  function resetFilters() {
+    setSearch("");
+    setFilters(defaults);
+  }
 
   return (
     <>
-      <header className="page-title">
-        <div><h1>Lotes y vencimientos</h1><p className="muted">Revisá existencias por sucursal y detectá los lotes que vencen en los próximos 30 días.</p></div>
+      <header className="page-title inventory-title">
+        <div><h1>Lotes y vencimientos</h1><p className="muted">Consultá existencias por sucursal y detectá qué lotes requieren atención.</p></div>
         <ReceiptDialog endpoint={endpoint} branches={inventory?.branches ?? []} onSaved={() => {
           setNotice("Entrada registrada.");
-          setSearch("");
-          setFilters(defaults);
+          resetFilters();
           reload((id) => id + 1);
         }} />
       </header>
       <p className="notice" role="status">{notice}</p>
       <section className="surface inventory" aria-label="Consulta de lotes">
         <form className="filters" onSubmit={(event) => { event.preventDefault(); setFilters({ ...filters, q: search.trim(), page: 1 }); }}>
-          <label>Buscar producto o lote
-            <span className="search-field"><Search size={17} aria-hidden /><input className="op-input" type="search" name="q" autoComplete="off" value={search} onChange={(event) => setSearch(event.target.value)} maxLength={160} placeholder="Nombre, SKU o lote" /></span>
-          </label>
-          <div className="filter-field"><label htmlFor="branch-filter">Sucursal</label><select id="branch-filter" name="branch" className="op-input" value={filters.branch} onChange={(event) => setFilters({ ...filters, branch: event.target.value, page: 1 })}>
-            <option value="">Todas las sucursales</option>
-            {inventory?.branches.map((branch) => <option key={branch.id} value={branch.id}>{branch.name}</option>)}
-          </select></div>
-          <div className="filter-field"><label htmlFor="status-filter">Estado</label><select id="status-filter" name="status" className="op-input" value={filters.status} onChange={(event) => setFilters({ ...filters, status: event.target.value, page: 1 })}>
-            <option value="all">Todos los estados</option>
-            <option value="expiring">Por vencer</option><option value="expired">Vencido</option><option value="current">Vigente</option>
-          </select></div>
-          <Button variant="secondary">Buscar</Button>
+          <div className="filter-search">
+            <label>Buscar producto o lote
+              <span className="search-field"><Search size={17} aria-hidden /><input className="op-input" type="search" name="q" autoComplete="off" value={search} onChange={(event) => setSearch(event.target.value)} maxLength={160} placeholder="Nombre, SKU o lote" /></span>
+            </label>
+            <Button variant="secondary">Buscar</Button>
+          </div>
+          <div className="filter-field"><label htmlFor="branch-filter">Sucursal</label>
+            <SelectField id="branch-filter" label="Sucursal" value={filters.branch || "all"}
+              onChange={(value) => setFilters({ ...filters, branch: value === "all" ? "" : value, page: 1 })}
+              options={[{ value: "all", label: "Todas" }, ...(inventory?.branches ?? []).map((branch) => ({ value: branch.id, label: branch.name }))]} />
+          </div>
+          <div className="filter-field"><label htmlFor="status-filter">Estado</label>
+            <SelectField id="status-filter" label="Estado" value={filters.status}
+              onChange={(status) => setFilters({ ...filters, status, page: 1 })}
+              options={[{ value: "all", label: "Todos" }, { value: "expiring", label: "Por vencer", hint: "Próximos 30 días" }, { value: "expired", label: "Vencido" }, { value: "current", label: "Vigente" }]} />
+          </div>
         </form>
         <div aria-busy={busy}>
           {busy ? <p className="empty" role="status">Cargando lotes…</p>
             : error ? <div className="empty"><FormError text={error} /><Button variant="secondary" onClick={() => reload((id) => id + 1)}>Reintentar</Button></div>
             : inventory?.lots.length ? <LotsTable lots={inventory.lots} onSelect={setSelected} />
             : <div className="empty"><Package size={24} aria-hidden /><p>{filtered ? "Ningún lote coincide con los filtros." : "Todavía no hay lotes registrados."}</p>
-              {filtered && <Button variant="secondary" onClick={() => { setSearch(""); setFilters(defaults); }}>Limpiar filtros</Button>}
+              {filtered && <Button variant="secondary" onClick={resetFilters}>Limpiar filtros</Button>}
             </div>}
         </div>
         {inventory && !busy && !error && (
           <footer className="table-footer">
-            <span role="status">{inventory.total === 1 ? "1 lote" : `${inventory.total} lotes`}</span>
+            <div className="table-summary">
+              <span role="status">{inventory.total === 1 ? "1 lote" : `${formatUnits.format(inventory.total)} lotes`}</span>
+              {filtered && inventory.total > 0 && <button type="button" className="clear-filters" onClick={resetFilters}><X size={14} aria-hidden /> Limpiar filtros</button>}
+            </div>
             {pages > 1 && <div className="pagination">
               <Button variant="secondary" disabled={filters.page === 1} aria-label="Página anterior" onClick={() => setFilters({ ...filters, page: filters.page - 1 })}><ChevronLeft size={16} aria-hidden /></Button>
               <span>Página {filters.page} de {pages}</span>
@@ -316,22 +365,26 @@ function InventoryScreen({ space }: { space: Workspace }) {
   );
 }
 
+const navigationGroups = ["General", "Operación", "Administración"] as const;
 const modules = [
-  { id: "home", title: "Inicio", owner: true },
-  { id: "inventory", title: "Inventario", icon: Boxes },
-  { id: "catalog", title: "Catálogo" },
-  { id: "purchases", title: "Compras" },
-  { id: "kardex", title: "Kardex" },
-  { id: "activity", title: "Actividad" },
-  { id: "checkout", title: "Punto de venta", owner: true, cashier: true },
-  { id: "cash", title: "Caja", owner: true, cashier: true },
-  { id: "reports", title: "Reportes", owner: true },
-  { id: "fuel", title: "Gasolineras", owner: true, icon: Fuel },
-  { id: "assistant", title: "Asistente", owner: true },
-  { id: "integrations", title: "Integraciones", owner: true },
-  { id: "settings", title: "Configuración", owner: true },
-  { id: "support", title: "Soporte", owner: true },
-] as const;
+  { id: "home", title: "Inicio", group: "General", icon: House, owner: true },
+  { id: "activity", title: "Actividad", group: "General", icon: Activity },
+  { id: "inventory", title: "Inventario", group: "Operación", icon: Boxes },
+  { id: "catalog", title: "Catálogo", group: "Operación", icon: Package },
+  { id: "purchases", title: "Compras", group: "Operación", icon: ShoppingCart },
+  { id: "kardex", title: "Kardex", group: "Operación", icon: BookOpen },
+  { id: "checkout", title: "Punto de venta", group: "Operación", icon: ReceiptText, owner: true, cashier: true },
+  { id: "cash", title: "Caja", group: "Operación", icon: Wallet, owner: true, cashier: true },
+  { id: "crm", title: "CRM", group: "Operación", icon: Users, owner: true },
+  { id: "fuel", title: "Gasolineras", group: "Operación", icon: Fuel, owner: true },
+  { id: "reports", title: "Reportes", group: "Administración", icon: BarChart3, owner: true },
+  { id: "assistant", title: "Asistente", group: "Administración", icon: Sparkles, owner: true },
+  { id: "integrations", title: "Integraciones", group: "Administración", icon: Plug, owner: true },
+  { id: "settings", title: "Configuración", group: "Administración", icon: Settings2, owner: true },
+  { id: "support", title: "Soporte", group: "Administración", icon: CircleHelp, owner: true },
+] as const satisfies readonly {
+  id: string; title: string; group: (typeof navigationGroups)[number]; icon: LucideIcon; owner?: boolean; cashier?: boolean;
+}[];
 type Module = (typeof modules)[number]["id"];
 
 export default function Home() {
@@ -390,31 +443,41 @@ export default function Home() {
   return (
     <div className="shell">
       <a className="skip" href="#contenido">Ir al contenido</a>
-      <aside className="sidebar op-dark">
-        <Logo inverted />
+      <aside className="sidebar">
+        <div className="sidebar-brand"><Logo /></div>
         {active && <>
-          <nav aria-label="Operación">{allowed.map((item) => {
-            const Icon = "icon" in item ? item.icon : undefined;
-            return <button type="button" key={item.id} aria-current={actualModule === item.id ? "page" : undefined} onClick={() => setModule(item.id)}>
-              {Icon && <Icon size={19} aria-hidden />}{item.title}
-            </button>;
+          <nav className="module-nav" aria-label="Operación">{navigationGroups.map((group) => {
+            const items = allowed.filter((item) => item.group === group);
+            if (!items.length) return null;
+            return <div className="nav-group" key={group}>
+              <p>{group}</p>
+              <ul>{items.map(({ id, title, icon: Icon }) => <li key={id}>
+                <button type="button" aria-current={actualModule === id ? "page" : undefined} onClick={() => setModule(id)}>
+                  <Icon size={17} strokeWidth={1.7} aria-hidden />{title}
+                </button>
+              </li>)}</ul>
+            </div>;
           })}</nav>
-          <select className="op-input mobile-modules" aria-label="Módulo" value={actualModule} onChange={(event) => setModule(event.target.value as Module)}>
-            {allowed.map((item) => <option key={item.id} value={item.id}>{item.title}</option>)}
-          </select>
+          <div className="mobile-modules">
+            <SelectField label="Módulo" value={actualModule} onChange={(value) => setModule(value as Module)}
+              options={allowed.map((item) => ({ value: item.id, label: item.title }))} />
+          </div>
         </>}
       </aside>
       <div className="work-area">
         <header className="topbar">
           {spaces.length > 0 && (
-            <div className="work-selector"><label htmlFor="work-select">Empresa</label>
-              <select id="work-select" className="op-input" value={active?.slug ?? "__new__"} onChange={(event) => setSlug(event.target.value)}>
-                {spaces.map((space) => <option key={space.id} value={space.slug}>{space.name}</option>)}
-                <option value="__new__">Crear otra empresa</option>
-              </select>
+            <div className="work-selector">
+              <SelectField label="Empresa" value={active?.slug ?? "__new__"} onChange={setSlug} icon={Building2}
+                options={[...spaces.map((space) => ({ value: space.slug, label: space.name })),
+                  { value: "__new__", label: "Crear otra empresa", icon: Plus, separator: true }]} />
             </div>
           )}
-          <div className="account-bar"><span className="account-name">{viewer.name}</span><button className="icon-control" type="button" onClick={signOut} title="Cerrar sesión" aria-label="Cerrar sesión"><LogOut size={18} aria-hidden /></button></div>
+          <div className="account-bar">
+            <span className="account-initial" aria-hidden>{Array.from(viewer.name.trim())[0]?.toLocaleUpperCase("es-GT")}</span>
+            <span className="account-name">{viewer.name}</span>
+            <button className="icon-control account-exit" type="button" onClick={signOut} title="Cerrar sesión" aria-label="Cerrar sesión"><LogOut size={17} aria-hidden /></button>
+          </div>
         </header>
         <main id="contenido" tabIndex={-1} className="content">
           <FormError text={error} />
@@ -438,13 +501,14 @@ export default function Home() {
 function SelectedModule({ module, space, viewer, canManage, navigate }: { module: Module; space: Workspace; viewer: Viewer; canManage: boolean; navigate: (module: Module) => void }) {
   switch (module) {
     case "inventory": return <InventoryScreen space={space} />;
+    case "crm": return <CrmScreen space={space} />;
     case "fuel": return <FuelScreen space={space} />;
     case "catalog": return <CatalogScreen space={space} />;
     case "purchases": return <PurchasesScreen space={space} />;
     case "kardex": return <KardexScreen space={space} canManage={canManage} />;
     case "activity": return <ActivityScreen space={space} />;
     case "checkout": return <CheckoutScreen space={space} canManage={canManage} goToCash={() => navigate("cash")} />;
-    case "cash": return <CashScreen space={space} />;
+    case "cash": return <CashScreen space={space} canManage={canManage} />;
     case "assistant": return <AssistantScreen space={space} />;
     case "integrations": return <IntegrationsScreen space={space} />;
     case "settings": return <SettingsScreen space={space} viewer={viewer} />;

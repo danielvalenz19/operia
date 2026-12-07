@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { planOptions as plans, reportRows, type IntegrationOverview, type Invitation, type Profile, type Report, type SupportRequest, type Workspace } from "@operia/contracts";
+import { supportStatusLabels } from "@operia/contracts";
 import { message, request } from "../../lib/api";
 import { ActionForm } from "../ui/action-form";
 import { Button } from "../ui/button";
@@ -207,11 +208,46 @@ export function SupportScreen({ space }: { space: Workspace }) {
       <LoadState active={!!result.data} error={result.error} retry={result.refresh}>
         {result.data?.requests.length ? <ul className="ops-records">{result.data.requests.map((item) => <li key={item.id} className="ops-record">
           <div className="ops-record-main"><strong>{item.subject}</strong><small>{localDateTime(item.createdAt)} · {priorityLabel[item.priority]}</small><p>{item.description}</p></div>
-          <span className="op-badge op-badge-warning">Registrada</span>
+          <span className="op-badge op-badge-warning">{supportStatusLabels[item.status]}</span>
         </li>)}</ul> : <p className="ops-state muted">Todavía no hay solicitudes.</p>}
       </LoadState>
     </section>
   </>;
+}
+
+type LiveBillingOverview = {
+  enabled: boolean;
+  subscription: { state: string; plan: string; amountCents: number; checkoutUrl: string | null; currentEndsAt: string | null } | null;
+};
+
+function LiveBillingPanel({ base }: { base: string }) {
+  const live = useRequest<LiveBillingOverview>(`${base}/integrations/billing/live`);
+  const [problem, setProblem] = useState("");
+  const [busy, setBusy] = useState(false);
+  const current = live.data?.subscription;
+  if (!live.data?.enabled && !current) return null;
+  const labels: Record<string, string> = {
+    REQUESTED: "Preparando checkout", OPEN: "Pendiente de pago", REVIEW: "Requiere revisión",
+    active: "Activa", paused: "Pausada", past_due: "Pago pendiente", cancelled: "Cancelada",
+  };
+  async function start() {
+    setBusy(true); setProblem("");
+    try { await request(`${base}/integrations/billing/live/start`, {}); }
+    catch (failure) { setProblem(message(failure)); }
+    finally { setBusy(false); live.refresh(); }
+  }
+  return <section className="surface ops-panel ops-section">
+    <h2>Suscripción en producción</h2>
+    {current ? <p className="ops-section">{current.plan} · {money(current.amountCents)} al mes · {labels[current.state]}</p>
+      : <p className="muted ops-section">Prepará el checkout del plan solicitado en Configuración.</p>}
+    {current?.currentEndsAt && <p className="muted">Fin del período {localDateTime(current.currentEndsAt)}</p>}
+    {problem && <p role="alert" className="form-error">{problem}</p>}
+    <div className="ops-actions ops-section">
+      {!current && live.data?.enabled && <Button onClick={start} disabled={busy}>Preparar checkout real</Button>}
+      {live.data?.enabled && current?.checkoutUrl && <a className="op-btn op-btn-primary" href={current.checkoutUrl} target="_blank" rel="noreferrer">Continuar en Recurrente</a>}
+      {current && <Button variant="secondary" onClick={live.refresh}>Consultar estado en Operia</Button>}
+    </div>
+  </section>;
 }
 
 export function IntegrationsScreen({ space }: { space: Workspace }) {
@@ -251,13 +287,24 @@ export function IntegrationsScreen({ space }: { space: Workspace }) {
         </section>
         <section className="surface ops-panel"><h2>Suscripción · Recurrente</h2>
           <p className="muted ops-section">{status.billing ? billingTexts[status.billing.state] : "La prueba de suscripción queda disponible al configurar la llave sandbox."}</p>
+          {status.billing?.subscriptionId && <div className="ops-section">
+            <p>Suscripción sandbox · {status.billing.subscriptionStatus
+              ? ({ active: "Activa", paused: "Pausada", past_due: "Pago pendiente", cancelled: "Cancelada" } as Record<string, string>)[status.billing.subscriptionStatus]
+              : "Vinculada, pendiente de consultar"}</p>
+            {status.billing.currentPeriodEnd && <small>Fin del período {localDateTime(status.billing.currentPeriodEnd)}</small>}
+            {status.billing.nextPaymentAttemptAt && <p>Próximo intento {localDateTime(status.billing.nextPaymentAttemptAt)}</p>}
+            {status.billing.scheduledEnd && <p>Cancelación programada {localDateTime(status.billing.scheduledEnd)}</p>}
+          </div>}
           <div className="ops-actions ops-section">
+            {status.billing?.subscriptionId && <Button variant="secondary" disabled={!status.billingReady || !!busy}
+              onClick={() => call("billing/subscription", "Estado de suscripción consultado.")}>Actualizar suscripción de prueba</Button>}
             {!status.billing && <Button variant="secondary" disabled={!status.billingReady || !!busy} onClick={() => call("billing/start", "Checkout de prueba preparado.")}>Preparar checkout de prueba</Button>}
             {status.billing?.checkoutUrl && <a className="op-btn op-btn-secondary" href={status.billing.checkoutUrl} target="_blank" rel="noreferrer">Abrir checkout de prueba</a>}
             {status.billing?.state === "OPEN" && <Button variant="secondary" disabled={!!busy} onClick={() => call("billing/check", "Estado consultado con Recurrente.")}>Consultar estado</Button>}
           </div>
         </section>
       </div>
+      <LiveBillingPanel base={base} />
       <section className="surface ops-panel ops-section"><h2>Preparaciones FEL</h2>
         <p className="muted">Revisá los datos preparados desde un ticket. La certificación se habilita tras validar el flujo fiscal.</p>
         {status.preparations.length ? <ul className="ops-records">{status.preparations.map((item) => <li key={item.saleId} className="ops-record">

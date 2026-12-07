@@ -8,6 +8,8 @@ import { readInventory } from "./inventory";
 import { ApiError, isDuplicate, useWorkspace } from "./workspace";
 import { fuelRouter } from "./fuel";
 import { operationsRouter } from "./operations/index";
+import { platformSupport } from "./platform-support";
+import { liveBillingWebhook } from "./operations/live-billing";
 import { recurrenteWebhook } from "./operations/recurrente-webhook";
 import { randomUUID } from "node:crypto";
 import { queueEvent } from "./operations/events";
@@ -23,6 +25,7 @@ app.use((_req, res, next) => {
   res.setHeader("X-Request-ID", res.locals.requestId);
   next();
 });
+app.use("/api/v1/integrations/recurrente/live", liveBillingWebhook);
 app.use("/api/v1/integrations/recurrente/webhook", recurrenteWebhook);
 app.all("/api/auth/{*path}", toNodeHandler(auth));
 app.use("/api/v1/organizations/:slug/operations/catalog/import", express.json({ limit: "128kb" }));
@@ -46,8 +49,12 @@ app.use("/api/v1", async (req, res, next) => {
   const session = await auth.api.getSession({ headers: fromNodeHeaders(req.headers) });
   if (!session) throw new ApiError(401, "Iniciá sesión para continuar.");
   res.locals.userId = session.user.id;
+  res.locals.emailVerified = session.user.emailVerified;
+  res.locals.twoFactorEnabled = session.user.twoFactorEnabled;
   next();
 });
+
+app.use("/api/v1/platform/support", platformSupport);
 
 app.post("/api/v1/invitations/accept", async (req, res) => {
   res.json(await acceptInvitation(res.locals.userId, req.body));

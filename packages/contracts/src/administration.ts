@@ -22,7 +22,14 @@ export const reportFilter = z.object({ from: z.iso.date().optional(), to: z.iso.
 
 export type Profile = z.output<typeof profileInput>;
 export type Invitation = { id: string; email: string; role: string; expiresAt: string; acceptedAt: string | null };
-export type SupportRequest = z.output<typeof supportInput> & { createdAt: string };
+export const supportStatuses = ["OPEN", "IN_PROGRESS", "RESOLVED"] as const;
+export const supportStatusLabels = { OPEN: "Registrada", IN_PROGRESS: "En atención", RESOLVED: "Resuelta" } as const;
+export type SupportStatus = (typeof supportStatuses)[number];
+export const triageInput = z.object({
+  code: z.string().regex(/^\d{6}$/), organizationId: z.uuid(), ticketId: z.uuid(),
+  expected: z.enum(supportStatuses), next: z.enum(supportStatuses),
+});
+export type SupportRequest = z.output<typeof supportInput> & { status: SupportStatus; createdAt: string };
 export type Report = {
   from: string; to: string; branchName: string; sales: number; soldCents: number; returnedCents: number;
   netCents: number; cashSalesCents: number; electronicCents: number; stockUnits: number; stockLow: number;
@@ -42,7 +49,10 @@ export type IntegrationOverview = {
   fiscalReady: boolean;
   billingReady: boolean;
   fiscal: { status: string; checkedAt: string } | null;
-  billing: { state: string; plan: string; amountCents: number; checkoutUrl: string | null; checkedAt: string | null } | null;
+  billing: { state: string; plan: string; amountCents: number; checkoutUrl: string | null; checkedAt: string | null;
+    subscriptionId: string | null; subscriptionStatus: string | null; subscriptionCheckedAt: string | null;
+    currentPeriodEnd: string | null; nextPaymentAttemptAt: string | null; scheduledEnd: string | null;
+  } | null;
   preparations: { saleId: string; recipient: string; provider: string; createdAt: string; sale: { number: string; totalCents: number } }[];
 };
 

@@ -8,18 +8,20 @@ datasource db {
 }
 
 model User {
-  id            String          @id
-  name          String
-  email         String          @unique
-  emailVerified Boolean         @default(false)
-  image         String?
-  createdAt     DateTime        @default(now())
-  updatedAt     DateTime        @updatedAt
-  sessions      Session[]
-  accounts      Account[]
-  founded       Organization[]
-  memberships   Membership[]
-  movements     StockMovement[]
+  id               String          @id
+  name             String
+  email            String          @unique
+  emailVerified    Boolean         @default(false)
+  twoFactorEnabled Boolean         @default(false)
+  twoFactors       TwoFactor[]
+  image            String?
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
+  sessions         Session[]
+  accounts         Account[]
+  founded          Organization[]
+  memberships      Membership[]
+  movements        StockMovement[]
 
   @@map("user")
 }
@@ -91,8 +93,10 @@ model Organization {
   workspaceProfile WorkspaceProfile?
   invitations      WorkspaceInvitation[]
   supportRequests  SupportRequest[]
+  liveSubscription LiveSubscription?
   billingAttempt   BillingAttempt?
   fiscalChecks     FiscalConnection?
+  customers        Customer[]
 }
 
 model Membership {
@@ -115,12 +119,15 @@ model Branch {
   fuelPrices       FuelPrice[]
   fuelDispatches   FuelDispatch[]
   fuelReceipts     FuelReceipt[]
+  fuelClosings     FuelClosing[]
   purchaseReceipts PurchaseReceipt[]
   purchaseOrders   PurchaseOrder[]
   cashShifts       CashShift[]
   retailSales      RetailSale[]
 
   transferTargets StockTransfer[]
+
+  cashRegisters CashRegister[]
 
   @@id([organizationId, id])
   @@unique([organizationId, name])
@@ -282,10 +289,30 @@ model PurchaseItem {
   @@id([organizationId, id])
 }
 
+enum RegisterKind {
+  RETAIL
+  FUEL
+}
+
+model CashRegister {
+  organizationId String       @db.Uuid
+  branchId       String       @db.Uuid
+  id             String       @db.Uuid
+  name           String
+  kind           RegisterKind
+  isDefault      Boolean      @default(false)
+  branch         Branch       @relation(fields: [organizationId, branchId], references: [organizationId, id])
+  shifts         CashShift[]
+
+  @@id([organizationId, branchId, id])
+  @@unique([organizationId, branchId, kind, name])
+}
+
 model CashShift {
   id             String         @default(uuid()) @db.Uuid
   organizationId String         @db.Uuid
   branchId       String         @db.Uuid
+  registerId     String         @db.Uuid
   openedBy       String
   openingCents   Int
   openedAt       DateTime       @default(now())
@@ -295,6 +322,9 @@ model CashShift {
   expectedCents  Int?
   closingNote    String?
   branch         Branch         @relation(fields: [organizationId, branchId], references: [organizationId, id])
+  register       CashRegister   @relation(fields: [organizationId, branchId, registerId], references: [organizationId, branchId, id])
+  fuelDispatches FuelDispatch[]
+  fuelPayments   FuelPayment[]
   movements      CashMovement[]
   sales          RetailSale[]
 
@@ -345,6 +375,8 @@ model RetailSale {
   payments          SalePayment[]
   returns           RetailReturn[]
   fiscalPreparation FiscalPreparation?
+
+  receiptEmails ReceiptEmail[]
 
   @@id([organizationId, id])
   @@index([organizationId, branchId, businessDate])
@@ -480,6 +512,9 @@ model FuelDispatch {
   dueOn            DateTime?     @db.Date
   plate            String?
   voucher          String?
+  paymentMethod    SaleMethod?
+  cashShiftId      String?       @db.Uuid
+  cashShift        CashShift?    @relation(fields: [organizationId, cashShiftId], references: [organizationId, id])
   recordedBy       String
   requestHash      String
   createdAt        DateTime      @default(now())
@@ -512,12 +547,36 @@ model FuelReceipt {
   @@index([organizationId, branchId, businessDate, createdAt])
 }
 
+model FuelClosing {
+  organizationId String   @db.Uuid
+  id             String   @db.Uuid
+  branchId       String   @db.Uuid
+  fuel           FuelType
+  businessDate   DateTime @db.Date
+  revision       Int
+  received       Int
+  dispatched     Int
+  tanks          Json
+  meters         Json
+  reason         String?
+  recordedBy     String
+  requestHash    String
+  createdAt      DateTime @default(now())
+  branch         Branch   @relation(fields: [organizationId, branchId], references: [organizationId, id])
+
+  @@id([organizationId, id])
+  @@unique([organizationId, branchId, fuel, businessDate, revision])
+}
+
 model FuelPayment {
   id             String       @db.Uuid
   organizationId String       @db.Uuid
   dispatchId     String       @db.Uuid
   amountCents    Int
   reference      String?
+  paymentMethod  SaleMethod?
+  cashShiftId    String?      @db.Uuid
+  cashShift      CashShift?   @relation(fields: [organizationId, cashShiftId], references: [organizationId, id])
   recordedBy     String
   createdAt      DateTime     @default(now())
   dispatch       FuelDispatch @relation(fields: [organizationId, dispatchId], references: [organizationId, id])
@@ -558,6 +617,7 @@ model SupportRequest {
   organizationId String       @db.Uuid
   subject        String
   description    String
+  status         String       @default("OPEN")
   priority       String
   createdBy      String
   createdAt      DateTime     @default(now())
@@ -618,17 +678,23 @@ model PurchaseOrderLine {
 }
 
 model BillingAttempt {
-  organizationId String         @id @db.Uuid
-  attemptId      String         @unique @db.Uuid
-  plan           String
-  amountCents    Int
-  state          String
-  checkoutId     String?        @unique
-  checkoutUrl    String?
-  checkedAt      DateTime?
-  createdAt      DateTime       @default(now())
-  events         BillingEvent[]
-  organization   Organization   @relation(fields: [organizationId], references: [id])
+  organizationId        String         @id @db.Uuid
+  attemptId             String         @unique @db.Uuid
+  plan                  String
+  amountCents           Int
+  state                 String
+  checkoutId            String?        @unique
+  checkoutUrl           String?
+  checkedAt             DateTime?
+  createdAt             DateTime       @default(now())
+  events                BillingEvent[]
+  subscriptionId        String?        @unique
+  subscriptionStatus    String?
+  subscriptionCheckedAt DateTime?
+  currentPeriodEnd      DateTime?
+  nextPaymentAttemptAt  DateTime?
+  scheduledEnd          DateTime?
+  organization          Organization   @relation(fields: [organizationId], references: [id])
 }
 
 model FiscalConnection {
@@ -709,4 +775,115 @@ model BillingEvent {
   providerIntent String         @unique
   createdAt      DateTime       @default(now())
   checkout       BillingAttempt @relation(fields: [organizationId], references: [organizationId], onDelete: Restrict)
+}
+
+model ReceiptEmail {
+  organizationId String     @db.Uuid
+  id             String     @db.Uuid
+  saleId         String     @db.Uuid
+  recipient      String
+  subject        String
+  body           String
+  actorId        String
+  state          String     @default("QUEUED")
+  attempts       Int        @default(0)
+  nextAttemptAt  DateTime   @default(now())
+  claimedAt      DateTime?
+  sentAt         DateTime?
+  createdAt      DateTime   @default(now())
+  sale           RetailSale @relation(fields: [organizationId, saleId], references: [organizationId, id])
+
+  @@id([organizationId, id])
+  @@unique([organizationId, saleId, recipient])
+  @@index([state, nextAttemptAt])
+}
+
+model Customer {
+  organizationId String        @db.Uuid
+  id             String        @db.Uuid
+  name           String
+  email          String?
+  phone          String?
+  createdBy      String
+  createdAt      DateTime      @default(now())
+  organization   Organization  @relation(fields: [organizationId], references: [id])
+  opportunities  Opportunity[]
+
+  @@id([organizationId, id])
+  @@unique([organizationId, email])
+  @@unique([organizationId, phone])
+  @@index([organizationId, name, id])
+}
+
+enum OpportunityStage {
+  NEW
+  FOLLOW_UP
+  CLOSED
+  LOST
+}
+
+model Opportunity {
+  organizationId String           @db.Uuid
+  id             String           @db.Uuid
+  customerId     String           @db.Uuid
+  title          String
+  stage          OpportunityStage @default(NEW)
+  version        Int              @default(1)
+  createdBy      String
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+  customer       Customer         @relation(fields: [organizationId, customerId], references: [organizationId, id])
+
+  @@id([organizationId, id])
+  @@index([organizationId, updatedAt, id])
+}
+
+model TwoFactor {
+  id                      String    @id
+  secret                  String
+  backupCodes             String
+  userId                  String    @unique
+  verified                Boolean   @default(true)
+  failedVerificationCount Int       @default(0)
+  lockedUntil             DateTime?
+  user                    User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([secret])
+  @@map("twoFactor")
+}
+
+model PlatformSupportAttempt {
+  actorId  String   @id
+  windowAt DateTime
+  count    Int
+}
+
+model PlatformSupportAudit {
+  id          String   @id @db.Uuid
+  actorId     String
+  action      String
+  performedAt DateTime @default(now())
+}
+
+model LiveSubscription {
+  organizationId String             @id @db.Uuid
+  attemptId      String             @unique @db.Uuid
+  plan           String
+  amountCents    Int
+  state          String
+  checkoutId     String?            @unique
+  checkoutUrl    String?
+  subscriptionId String?            @unique
+  currentEndsAt  DateTime?
+  reconciledAt   DateTime?
+  activatedAt    DateTime?
+  organization   Organization       @relation(fields: [organizationId], references: [id])
+  events         LiveBillingEvent[]
+}
+
+model LiveBillingEvent {
+  id             String           @id
+  organizationId String           @db.Uuid
+  receivedAt     DateTime         @default(now())
+  subscription   LiveSubscription @relation(fields: [organizationId], references: [organizationId])
 }

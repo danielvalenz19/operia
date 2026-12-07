@@ -14,7 +14,7 @@ Registro, sesión, creación de empresa con sucursal principal y registro de una
 4. FEL y cobros SaaS.
 5. CRM y WhatsApp.
 6. Asistente de IA.
-7. Piloto y ampliaciones, incluida la app móvil.
+7. Piloto y ampliaciones de la web responsiva. App nativa y modo offline quedan para otra fase.
 
 ## Gasolineras · Precios diarios
 

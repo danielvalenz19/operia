@@ -78,7 +78,12 @@ export const transferInput = z.object({
 });
 
 export const purchaseReturnInput = z.object({ id: z.uuid(), itemId: z.uuid(), quantity: units, reason: reasonText });
-export const openShiftInput = z.object({ id: z.uuid(), branchId: z.uuid(), openingCents: moneyValue });
+export const registerKinds = ["RETAIL", "FUEL"] as const;
+export type RegisterKind = (typeof registerKinds)[number];
+export const cashFilter = z.object({ branch: z.uuid(), register: z.uuid().optional(), kind: z.enum(registerKinds).default("RETAIL") });
+export const cashRegisterInput = z.object({ id: z.uuid(), branchId: z.uuid(), kind: z.enum(registerKinds), name: z.string().trim().min(2).max(60) });
+export const openShiftInput = z.object({ id: z.uuid(), branchId: z.uuid(), registerId: z.uuid().optional(), openingCents: moneyValue });
+export type RegisterChoice = { id: string; name: string; isDefault: boolean; openShiftId: string | null };
 export const closeShiftInput = z.object({ id: z.uuid(), shiftId: z.uuid(), countedCents: moneyValue, reason: optText(180) });
 export const cashEntryInput = z.object({ id: z.uuid(), shiftId: z.uuid(), kind: z.enum(["IN", "OUT"]), amountCents: moneyValue.min(1), reason: reasonText });
 export const saleInput = z.object({
@@ -125,6 +130,8 @@ export type KardexMovement = {
   actor: { name: string }; lot: { code: string; product: { name: string; sku: string }; branch: { name: string } };
 };
 export type CashOverview = {
+  registerId: string;
+  registers: RegisterChoice[];
   current: { id: string; openingCents: number; openedAt: string; expectedCents: number } | null;
   movements: { id: string; kind: string; amountCents: number; reason: string; createdAt: string }[];
   history: { id: string; openedAt: string; closedAt: string | null; expectedCents: number | null; countedCents: number | null; closingNote: string | null }[];
@@ -159,3 +166,15 @@ export type StockTransfer = {
   destination: { name: string }; source: { code: string; branch: { name: string }; product: { name: string; sku: string } };
 };
 export type Activity = { id: string; kind: string; title: string; description: string | null; createdAt: string; read: boolean };
+
+export const receiptEmailInput = z.object({
+  id: z.uuid(),
+  email: z.email().max(254).transform((email) => email.toLowerCase()),
+});
+
+export type ReceiptEmailStatus = {
+  id: string;
+  recipient: string;
+  state: "QUEUED" | "SENDING" | "SENT" | "REVIEW";
+  sentAt: string | null;
+};

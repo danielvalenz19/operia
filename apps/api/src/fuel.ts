@@ -1,12 +1,14 @@
 import { createHash } from "node:crypto";
 import { Router, type Response } from "express";
 import {
-  fuels, fuelAmounts, fuelCustomerInput, fuelDispatchInput, fuelMovementDay, fuelPaymentInput, fuelPriceInput, fuelReceiptInput, fuelSettingsInput, fuelStationInput,
-  lotIdInput, type FuelDispatch, type FuelMovements, type FuelOverview, type FuelType,
+  fuels, closingDifferences, fuelAmounts, fuelClosingFilter, fuelClosingInput, fuelCustomerInput, fuelDispatchInput, fuelMovementDay, fuelPaymentInput, fuelPriceInput, fuelReceiptInput, fuelSettingsInput, fuelStationInput,
+  lotIdInput, type FuelDispatch, type FuelMovements, type FuelReading, type FuelOverview, type FuelPaymentMethod, type FuelType,
 } from "@operia/contracts";
 import type { Transaction } from "@operia/database";
 import { dateWindow } from "./inventory";
 import { ApiError, isDuplicate, useWorkspace } from "./workspace";
+import { lockOperations } from "./operations/context";
+import { openShift } from "./operations/cash";
 
 export const fuelRouter = Router({ mergeParams: true });
 const date = (value: Date) => value.toISOString().slice(0, 10);
@@ -48,8 +50,15 @@ function displayDispatch(row: Awaited<ReturnType<typeof readDispatches>>[number]
     businessDate: date(row.businessDate), dueOn: row.dueOn ? date(row.dueOn) : null,
     milliGallons: row.milliGallons, unitPriceCents: row.unitPriceCents,
     discountCents: row.discountCents, totalCents: row.totalCents, outstandingCents: row.outstandingCents,
-    plate: row.plate, voucher: row.voucher,
+    plate: row.plate, voucher: row.voucher, paymentMethod: row.paymentMethod, cashShiftId: row.cashShiftId,
   };
+}
+
+const closingFields = { id: true, fuel: true, revision: true, received: true, dispatched: true, tanks: true, meters: true, reason: true, createdAt: true } as const;
+type ClosingRow = { id: string; fuel: FuelType; revision: number; received: number; dispatched: number; tanks: unknown; meters: unknown; reason: string | null; createdAt: Date };
+
+function displayClosing(row: ClosingRow) {
+  return { ...row, tanks: row.tanks as FuelReading[], meters: row.meters as FuelReading[], createdAt: row.createdAt.toISOString() };
 }
 
 function readDispatches(tx: Transaction, organizationId: string, branchId?: string, page = 1) {
@@ -82,8 +91,13 @@ async function readMovements(tx: Transaction, organizationId: string, branchId: 
     JOIN "FuelPrice" p ON p."organizationId" = d."organizationId" AND p."id" = d."priceId"
     WHERE d."organizationId" = ${organizationId}::uuid AND d."branchId" = ${branchId}::uuid AND d."businessDate" = ${day}::date
     GROUP BY p."fuel"`;
+  const closings = await tx.fuelClosing.findMany({
+    where, distinct: ["fuel"], orderBy: [{ fuel: "asc" }, { revision: "desc" }],
+    select: closingFields,
+  });
   return {
     day,
+    closings: closings.map(displayClosing),
     volumes: fuels.map((fuel) => ({
       fuel,
       received: incoming.find((item) => item.fuel === fuel)?._sum.milliGallons ?? 0,
@@ -92,6 +106,19 @@ async function readMovements(tx: Transaction, organizationId: string, branchId: 
     receipts: receipts.slice(0, historyPageSize),
     hasMoreReceipts: receipts.length > historyPageSize,
   };
+}
+
+async function stationRegisterRows(tx: Transaction, organizationId: string, branchIds: string[]) {
+  return tx.cashRegister.findMany({
+    where: { organizationId, branchId: { in: branchIds }, kind: "FUEL" }, orderBy: [{ isDefault: "desc" }, { name: "asc" }],
+    select: { id: true, branchId: true, name: true, isDefault: true,
+      shifts: { orderBy: [{ openedAt: "desc" }, { id: "desc" }], take: 1, select: { id: true, closedAt: true } },
+    },
+  });
+}
+
+function registerChoices(rows: Awaited<ReturnType<typeof stationRegisterRows>>) {
+  return rows.map(({ shifts, branchId: _, ...register }) => ({ ...register, openShiftId: shifts[0]?.closedAt === null ? shifts[0].id : null }));
 }
 
 fuelRouter.get<"/", { slug: string }>("/", async (req, res) => {
@@ -108,10 +135,11 @@ fuelRouter.get<"/", { slug: string }>("/", async (req, res) => {
     if (branchIdInput && !branches.some((branch) => branch.id === branchIdInput)) throw new ApiError(404, "Estación no encontrada.");
     const branchId = branchIdInput ?? branches.find((branch) => branch.name === "Sucursal principal")?.id ?? branches[0]?.id ?? null;
     if (selectedDay && selectedDay > today) throw new ApiError(400, "Elegí hoy o una fecha anterior.");
-    const base = { settings, branches, branchId, today, history: [], prices: [], customers: [], open: [], recent: [], hasMorePrices: false, hasMoreDispatches: false, movements: null };
+    const base = { settings, branches, branchId, today, history: [], prices: [], customers: [], open: [], recent: [], hasMorePrices: false, hasMoreDispatches: false, movements: null, cashRegisters: [], shiftTracking: false };
     if (!settings || !branchId) return base;
 
     const scope = { organizationId, branchId };
+    const registers = await stationRegisterRows(tx, organizationId, [branchId]);
     const prices: FuelOverview["prices"] = [];
     for (const fuel of fuels) {
       const price = await tx.fuelPrice.findFirst({
@@ -129,7 +157,10 @@ fuelRouter.get<"/", { slug: string }>("/", async (req, res) => {
     const open = await readDispatches(tx, organizationId);
     const recent = await readDispatches(tx, organizationId, branchId, dispatchPage);
     return {
-      ...base, customers, open: open.map(displayDispatch),
+      ...base, customers,
+      cashRegisters: registerChoices(registers),
+      shiftTracking: registers.some(({ shifts }) => shifts.length > 0),
+      open: open.map(displayDispatch),
       movements: await readMovements(tx, organizationId, branchId, selectedDay ?? today, receiptPage),
       recent: recent.slice(0, historyPageSize).map(displayDispatch),
       hasMoreDispatches: recent.length > historyPageSize,
@@ -162,6 +193,56 @@ fuelRouter.post<"/receipts", { slug: string }>("/receipts", async (req, res) => 
     return { created: true, id: receipt.id };
   }, true);
   res.status(result.created ? 201 : 200).json({ id: result.id });
+});
+
+fuelRouter.get<"/closings", { slug: string }>("/closings", async (req, res) => {
+  const { branch, fuel, day } = body(fuelClosingFilter, req.query, "Revisá la estación, el combustible y la fecha.");
+  const page = pageNumber(req.query.page);
+  const data = await fuelOwner(res, req.params.slug, async (tx, organizationId) => {
+    const where = { organizationId, branchId: branch, fuel, businessDate: new Date(day) };
+    const rows = await tx.fuelClosing.findMany({
+      where, orderBy: { revision: "desc" }, select: closingFields,
+      skip: (page - 1) * historyPageSize, take: historyPageSize + 1,
+    });
+    return { records: rows.slice(0, historyPageSize).map(displayClosing), hasNext: rows.length > historyPageSize };
+  });
+  res.json(data);
+});
+
+fuelRouter.post<"/closings", { slug: string }>("/closings", async (req, res) => {
+  const input = body(fuelClosingInput, req.body, "Revisá los nombres y las lecturas de tanques y surtidores.");
+  const requestHash = createHash("sha256").update(JSON.stringify(input)).digest("hex");
+  const result = await fuelOwner(res, req.params.slug, async (tx, organizationId, recordedBy) => {
+    await requiredSettings(tx, organizationId);
+    const { id, branchId, fuel, businessDate, previousRevision, reason, tanks, meters } = input;
+    const key = { organizationId, id };
+    const retry = await tx.fuelClosing.findUnique({ where: { organizationId_id: key }, select: { requestHash: true, revision: true } });
+    if (retry) {
+      if (retry.requestHash !== requestHash) throw new ApiError(409, "El intento ya corresponde a otro cierre.");
+      return { id, revision: retry.revision };
+    }
+    if (businessDate > dateWindow().today) throw new ApiError(400, "Elegí hoy o una fecha anterior.");
+    if (!await tx.branch.findUnique({ where: { organizationId_id: { organizationId, id: branchId } }, select: { id: true } })) {
+      throw new ApiError(404, "Estación no encontrada.");
+    }
+    const scope = { organizationId, branchId, fuel, businessDate: new Date(businessDate) };
+    const latest = await tx.fuelClosing.findFirst({ where: scope, orderBy: { revision: "desc" }, select: { revision: true } });
+    if ((latest?.revision ?? 0) !== previousRevision) throw new ApiError(409, "Hay otra revisión del cierre. Actualizá los movimientos.");
+    const movements = await readMovements(tx, organizationId, branchId, businessDate, 1);
+    const { received, dispensed: dispatched } = movements.volumes.find((entry) => entry.fuel === fuel)!;
+    if (input.received !== received || input.dispatched !== dispatched) {
+      throw new ApiError(409, "Los movimientos cambiaron. Actualizá antes de guardar.");
+    }
+    const totals = closingDifferences({ tanks, meters, received, dispatched });
+    if ((previousRevision || totals.tankDifference || totals.meterDifference) && !reason) {
+      throw new ApiError(422, "Ingresá un motivo para la diferencia o corrección del cierre.");
+    }
+    return tx.fuelClosing.create({
+      data: { ...scope, id, tanks, meters, received, dispatched, revision: previousRevision + 1, reason, recordedBy, requestHash },
+      select: { id: true, revision: true },
+    });
+  }, true);
+  res.json(result);
 });
 
 fuelRouter.post<"/settings", { slug: string }>("/settings", async (req, res) => {
@@ -216,6 +297,25 @@ fuelRouter.post<"/customers", { slug: string }>("/customers", async (req, res) =
   }
 });
 
+async function stationCash(
+  tx: Transaction, organizationId: string, actorId: string, branchId: string,
+  cashShiftId: string | undefined, method: FuelPaymentMethod, amountCents: number, reason: string,
+) {
+  if (method !== "CASH") {
+    if (cashShiftId) throw new ApiError(400, "La caja de efectivo se usa solo para cobros en efectivo.");
+    return;
+  }
+  await lockOperations(tx, organizationId);
+  if (!cashShiftId) {
+    const tracked = await tx.cashShift.findFirst({ where: { organizationId, branchId, register: { kind: "FUEL" } }, select: { id: true } });
+    if (tracked) throw new ApiError(409, "Elegí un turno abierto de esta estación para registrar el efectivo.");
+    return;
+  }
+  const shift = await openShift(tx, organizationId, cashShiftId, "FUEL");
+  if (shift.branchId !== branchId) throw new ApiError(409, "La caja pertenece a otra estación.");
+  await tx.cashMovement.create({ data: { organizationId, shiftId: shift.id, actorId, kind: "SALE", amountCents, reason } });
+}
+
 fuelRouter.post<"/dispatches", { slug: string }>("/dispatches", async (req, res) => {
   const input = body(fuelDispatchInput, req.body, "Revisá el combustible, los galones, el descuento y el cliente.");
   const requestHash = createHash("sha256").update(JSON.stringify(input)).digest("hex");
@@ -253,12 +353,15 @@ fuelRouter.post<"/dispatches", { slug: string }>("/dispatches", async (req, res)
       dueOn.setUTCDate(dueOn.getUTCDate() + customer.termsDays);
     }
 
+    if (input.type === "CREDIT" && (input.paymentMethod || input.cashShiftId)) throw new ApiError(400, "El medio de cobro se registra al abonar el crédito.");
+    const paymentMethod = input.type === "CASH" ? input.paymentMethod ?? "CASH" : null;
+    if (paymentMethod) await stationCash(tx, organizationId, recordedBy, input.branchId, input.cashShiftId, paymentMethod, total, "Despacho de combustible");
     const created = await tx.fuelDispatch.create({
       data: {
         ...key, requestHash, recordedBy, branchId: input.branchId, priceId: price.id, type: input.type,
         businessDate: start, milliGallons: input.milliGallons, unitPriceCents: price.priceCents,
         discountCents: discount, totalCents: total, outstandingCents: dueOn ? total : 0,
-        customerId: input.customerId, dueOn, plate: input.plate, voucher: input.voucher,
+        customerId: input.customerId, dueOn, plate: input.plate, voucher: input.voucher, paymentMethod, cashShiftId: input.cashShiftId,
       },
       include: dispatchDetails,
     });
@@ -272,23 +375,26 @@ fuelRouter.post<"/payments", { slug: string }>("/payments", async (req, res) => 
   const result = await fuelOwner(res, req.params.slug, async (tx, organizationId, recordedBy) => {
     const previous = await tx.fuelPayment.findUnique({ where: { organizationId_id: { organizationId, id: input.id } } });
     if (previous) {
-      if (previous.dispatchId !== input.dispatchId || previous.amountCents !== input.amountCents || previous.reference !== input.reference) {
+      if (previous.dispatchId !== input.dispatchId || previous.amountCents !== input.amountCents || previous.reference !== input.reference
+        || (previous.paymentMethod ?? "CASH") !== (input.paymentMethod ?? "CASH") || previous.cashShiftId !== (input.cashShiftId ?? null)) {
         throw new ApiError(409, "Este registro ya se usó para otro abono.");
       }
       return { id: previous.id };
     }
     const dispatch = await tx.fuelDispatch.findUnique({
       where: { organizationId_id: { organizationId, id: input.dispatchId } },
-      select: { type: true, outstandingCents: true },
+      select: { type: true, outstandingCents: true, branchId: true },
     });
     if (!dispatch || dispatch.type !== "CREDIT") throw new ApiError(404, "Despacho a crédito no encontrado.");
     if (input.amountCents > dispatch.outstandingCents) throw new ApiError(409, "El abono supera el saldo pendiente.");
+    const paymentMethod = input.paymentMethod ?? "CASH";
+    await stationCash(tx, organizationId, recordedBy, dispatch.branchId, input.cashShiftId, paymentMethod, input.amountCents, "Abono de combustible");
     await tx.fuelDispatch.update({
       where: { organizationId_id: { organizationId, id: input.dispatchId } },
       data: { outstandingCents: { decrement: input.amountCents } },
       select: { id: true },
     });
-    await tx.fuelPayment.create({ data: { ...input, organizationId, recordedBy }, select: { id: true } });
+    await tx.fuelPayment.create({ data: { ...input, organizationId, recordedBy, paymentMethod }, select: { id: true } });
     return { id: input.id };
   }, true);
   res.json(result);
@@ -304,14 +410,20 @@ fuelRouter.get<"/customers/:customerId/statement", { slug: string; customerId: s
     const count = await tx.fuelDispatch.count({ where });
     const dispatches = await tx.fuelDispatch.findMany({
       where, include: { ...dispatchDetails, payments: {
-        select: { id: true, amountCents: true, reference: true, createdAt: true },
+        select: { id: true, amountCents: true, reference: true, createdAt: true, paymentMethod: true, cashShiftId: true },
         orderBy: [{ createdAt: "desc" }, { id: "asc" }],
       } },
       orderBy: [{ createdAt: "desc" }, { id: "asc" }],
       skip: (page - 1) * 25, take: 25,
     });
+    const branches = [...new Set(dispatches.map((dispatch) => dispatch.branchId))];
+    const stations = await stationRegisterRows(tx, organizationId, branches);
+    const cash = branches.map((branchId) => {
+      const rows = stations.filter((register) => register.branchId === branchId);
+      return { branchId, tracked: rows.some(({ shifts }) => shifts.length > 0), registers: registerChoices(rows) };
+    });
     return {
-      count, pageSize: 25,
+      count, pageSize: 25, cash,
       dispatches: dispatches.map((item) => ({ ...displayDispatch(item), payments: item.payments })),
     };
   });
