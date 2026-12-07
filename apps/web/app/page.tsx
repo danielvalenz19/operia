@@ -1,27 +1,21 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
-import { ArrowDownToLine, ArrowRight, Boxes, CalendarClock, ChevronLeft, ChevronRight, LogOut, Package, Search } from "lucide-react";
+import { ArrowDownToLine, ArrowRight, Boxes, CalendarClock, ChevronLeft, ChevronRight, Fuel, LogOut, Package, Search } from "lucide-react";
 import { receiptInput, workspaceInput, type Inventory, type Lot, type LotHistory, type Workspace } from "@operia/contracts";
 import { Button } from "../components/ui/button";
 
-class RequestError extends Error {
-  constructor(readonly status: number, message: string) { super(message); }
-}
+import { message, request, RequestError } from "../lib/api";
+import { CashScreen, CheckoutScreen } from "../components/operations/checkout";
+import { AssistantScreen } from "../components/operations/assistant";
+import { CatalogScreen } from "../components/operations/catalog";
+import { ActivityScreen, KardexScreen, LotActions, kinds } from "../components/operations/kardex";
+import { PurchasesScreen } from "../components/operations/purchases";
+import { SettingsScreen, SupportScreen, ReportsScreen, IntegrationsScreen, InviteNotice } from "../components/operations/admin";
+import { operationsBase, useRequest } from "../components/operations/shared";
+import { FuelScreen } from "../components/fuel/screen";
 
-async function request<T>(url: string, body?: object, signal?: AbortSignal): Promise<T> {
-  const response = await fetch(url, body === undefined ? { cache: "no-store", signal } : {
-    method: "POST", body: JSON.stringify(body), headers: { "Content-Type": "application/json" }, signal,
-  });
-  if (!response.ok) {
-    const details = await response.json().catch(() => null);
-    throw new RequestError(response.status, details?.message || "Ocurrió un error. Volvé a intentarlo.");
-  }
-  return response.json();
-}
-
-const message = (error: unknown) => error instanceof RequestError ? error.message : "No se pudo conectar con Operia. Volvé a intentarlo.";
-type Viewer = { name: string; email: string };
+type Viewer = { name: string; email: string; emailVerified: boolean };
 type Filters = { q: string; branch: string; status: string; page: number };
 const defaults = { q: "", branch: "", status: "all", page: 1 };
 const statusLabel = { expired: "Vencido", expiring: "Por vencer", current: "Vigente" };
@@ -47,7 +41,7 @@ function Account({ onSuccess }: { onSuccess: () => Promise<void> }) {
     setBusy(true);
     setError("");
     try {
-      await request(`/api/auth/${register ? "sign-up" : "sign-in"}/email`, values);
+      await request(`/api/auth/${register ? "sign-up" : "sign-in"}/email`, register ? { ...values, callbackURL: window.location.pathname + window.location.search } : values);
       await onSuccess();
     } catch (failure) {
       setError(failure instanceof RequestError && failure.status === 401 ? "Revisá tu correo y contraseña." : message(failure));
@@ -73,6 +67,7 @@ function Account({ onSuccess }: { onSuccess: () => Promise<void> }) {
         <button className="text-button" type="button" disabled={busy} onClick={() => { setRegister(!register); setError(""); }}>
           {register ? "Ya tengo una cuenta" : "Creá una cuenta"}
         </button>
+        {!register && <a className="text-button account-help" href="/recuperar">Olvidé mi contraseña</a>}
       </section>
     </main>
   );
@@ -193,9 +188,9 @@ function LotsTable({ lots, onSelect }: { lots: Lot[]; onSelect: (lot: Lot) => vo
             <th role="rowheader" scope="row" className="lot-product"><span>{lot.product.name}</span><small className="muted">{lot.product.sku}</small></th>
             <td role="cell" className="lot-code"><span className="mobile-cell-label" aria-hidden>Lote</span><button className="table-link" onClick={() => onSelect(lot)} aria-label={`Ver lote ${lot.code} de ${lot.product.name}`}>{lot.code}</button></td>
             <td role="cell" className="lot-branch"><span className="mobile-cell-label" aria-hidden>Sucursal</span>{lot.branch.name}</td>
-            <td role="cell" className="date lot-date"><span className="mobile-cell-label" aria-hidden>Vencimiento</span><time dateTime={lot.expiresAt}>{formatDate.format(new Date(lot.expiresAt))}</time></td>
+            <td role="cell" className="date lot-date"><span className="mobile-cell-label" aria-hidden>Vencimiento</span>{lot.expiresAt ? <time dateTime={lot.expiresAt}>{formatDate.format(new Date(lot.expiresAt))}</time> : "Sin vencimiento"}</td>
             <td role="cell" className="number lot-quantity"><span className="mobile-cell-label" aria-hidden>Unidades</span>{formatUnits.format(lot.quantity)}</td>
-            <td role="cell" className="lot-status"><Status status={lot.status} /></td>
+            <td role="cell" className="lot-status">{lot.quarantined ? <span className="op-badge op-badge-danger">Cuarentena</span> : <Status status={lot.status} />}</td>
           </tr>
         ))}</tbody>
       </table>
@@ -203,7 +198,7 @@ function LotsTable({ lots, onSelect }: { lots: Lot[]; onSelect: (lot: Lot) => vo
   );
 }
 
-function LotDetail({ endpoint, lot, onClose }: { endpoint: string; lot: Lot; onClose: () => void }) {
+function LotDetail({ endpoint, base, lot, branches, onChange, onClose }: { endpoint: string; base: string; lot: Lot; branches: Inventory["branches"]; onChange: () => void; onClose: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [history, setHistory] = useState<LotHistory>();
   const [error, setError] = useState("");
@@ -224,17 +219,18 @@ function LotDetail({ endpoint, lot, onClose }: { endpoint: string; lot: Lot; onC
         <p className="muted">{lot.product.name} · {lot.product.sku}</p>
         <dl className="lot-facts">
           <div><dt>Sucursal</dt><dd>{lot.branch.name}</dd></div>
-          <div><dt>Estado</dt><dd><Status status={lot.status} /></dd></div>
-          <div><dt>Vencimiento</dt><dd>{formatDate.format(new Date(lot.expiresAt))}</dd></div>
+          <div><dt>Estado</dt><dd>{lot.quarantined ? <span className="op-badge op-badge-danger">Cuarentena</span> : <Status status={lot.status} />}</dd></div>
+          <div><dt>Vencimiento</dt><dd>{lot.expiresAt ? formatDate.format(new Date(lot.expiresAt)) : "Sin vencimiento"}</dd></div>
           <div><dt>Unidades</dt><dd>{formatUnits.format(lot.quantity)}</dd></div>
         </dl>
         <h3>Movimientos recientes</h3>
         {error ? <FormError text={error} /> : history ? (
           <ul className="lot-movements">{history.movements.map((movement) => (
             <li key={movement.id}><time dateTime={movement.createdAt}>{formatMovementDate.format(new Date(movement.createdAt))}</time>
-              <span>{movement.quantity > 0 ? "+" : ""}{formatUnits.format(movement.quantity)} unidades</span></li>
+              <span>{kinds[movement.kind] ?? movement.kind} · {movement.quantity > 0 ? "+" : ""}{formatUnits.format(movement.quantity)} unidades</span></li>
           ))}</ul>
         ) : <p role="status" className="muted">Cargando movimientos…</p>}
+        <LotActions base={base} lot={lot} branches={branches} onSaved={() => { dialog.current?.close(); onChange(); }} />
         <div className="dialog-actions"><Button variant="secondary" onClick={() => dialog.current?.close()}>Cerrar detalle</Button></div>
       </div>
     </dialog>
@@ -315,17 +311,50 @@ function InventoryScreen({ space }: { space: Workspace }) {
           </footer>
         )}
       </section>
-      {selected && <LotDetail endpoint={endpoint} lot={selected} onClose={() => setSelected(undefined)} />}
+      {selected && <LotDetail endpoint={endpoint} base={operationsBase(space)} lot={selected} branches={inventory?.branches ?? []} onChange={() => reload((id) => id + 1)} onClose={() => setSelected(undefined)} />}
     </>
   );
 }
+
+const modules = [
+  { id: "home", title: "Inicio", owner: true },
+  { id: "inventory", title: "Inventario", icon: Boxes },
+  { id: "catalog", title: "Catálogo" },
+  { id: "purchases", title: "Compras" },
+  { id: "kardex", title: "Kardex" },
+  { id: "activity", title: "Actividad" },
+  { id: "checkout", title: "Punto de venta", owner: true, cashier: true },
+  { id: "cash", title: "Caja", owner: true, cashier: true },
+  { id: "reports", title: "Reportes", owner: true },
+  { id: "fuel", title: "Gasolineras", owner: true, icon: Fuel },
+  { id: "assistant", title: "Asistente", owner: true },
+  { id: "integrations", title: "Integraciones", owner: true },
+  { id: "settings", title: "Configuración", owner: true },
+  { id: "support", title: "Soporte", owner: true },
+] as const;
+type Module = (typeof modules)[number]["id"];
 
 export default function Home() {
   const [viewer, setViewer] = useState<Viewer | null>();
   const [spaces, setSpaces] = useState<Workspace[]>([]);
   const [slug, setSlug] = useState("");
+  const [module, setModule] = useState<Module>("inventory");
   const [error, setError] = useState("");
+  const [invite, setInvite] = useState("");
   const active = slug === "__new__" ? undefined : spaces.find((space) => space.slug === slug) ?? spaces[0];
+
+  const role = useRequest<{ role: string }>(active ? `/api/v1/organizations/${encodeURIComponent(active.slug)}/role` : null);
+  const isCashier = role.data?.role === "CASHIER";
+  const allowed = modules.filter((item) => {
+    if (isCashier) return "cashier" in item || item.id === "activity";
+    return !("owner" in item && item.owner) || role.data?.role === "OWNER";
+  });
+  const actualModule = allowed.some((item) => item.id === module) ? module : isCashier ? "checkout" : "inventory";
+
+  useEffect(() => {
+    const token = new URLSearchParams(window.location.search).get("invite");
+    if (token && /^[A-Za-z0-9_-]{43}$/.test(token)) setInvite(token);
+  }, []);
 
   const refresh = useCallback(async () => {
     setError("");
@@ -349,6 +378,7 @@ export default function Home() {
       setViewer(null);
       setSpaces([]);
       setSlug("");
+      setModule("inventory");
     } catch (failure) {
       setError(message(failure));
     }
@@ -362,7 +392,17 @@ export default function Home() {
       <a className="skip" href="#contenido">Ir al contenido</a>
       <aside className="sidebar op-dark">
         <Logo inverted />
-        <nav aria-label="Operación">{active && <a href="#contenido" aria-current="page"><Boxes size={19} aria-hidden /> Inventario</a>}</nav>
+        {active && <>
+          <nav aria-label="Operación">{allowed.map((item) => {
+            const Icon = "icon" in item ? item.icon : undefined;
+            return <button type="button" key={item.id} aria-current={actualModule === item.id ? "page" : undefined} onClick={() => setModule(item.id)}>
+              {Icon && <Icon size={19} aria-hidden />}{item.title}
+            </button>;
+          })}</nav>
+          <select className="op-input mobile-modules" aria-label="Módulo" value={actualModule} onChange={(event) => setModule(event.target.value as Module)}>
+            {allowed.map((item) => <option key={item.id} value={item.id}>{item.title}</option>)}
+          </select>
+        </>}
       </aside>
       <div className="work-area">
         <header className="topbar">
@@ -378,10 +418,39 @@ export default function Home() {
         </header>
         <main id="contenido" tabIndex={-1} className="content">
           <FormError text={error} />
-          {active ? <InventoryScreen key={active.id} space={active} />
-            : <WorkspaceForm onCreated={(space) => { setSpaces((previous) => [...previous.filter((item) => item.id !== space.id), space]); setSlug(space.slug); }} onCancel={spaces.length ? () => setSlug(spaces[0].slug) : undefined} />}
+          {invite && <InviteNotice token={invite} viewer={viewer} accepted={async (id) => {
+            const result = await request<{ organizations: Workspace[] }>("/api/v1/organizations");
+            setSpaces(result.organizations);
+            setSlug(result.organizations.find((space) => space.id === id)?.slug ?? "");
+            setInvite("");
+            setModule("inventory");
+            window.history.replaceState(null, "", "/");
+          }} />}
+          {active ? <SelectedModule key={active.id + actualModule} module={actualModule} space={active} viewer={viewer} canManage={role.data?.role === "OWNER"} navigate={setModule} />
+            : !invite && <WorkspaceForm onCreated={(space) => { setSpaces((previous) => [...previous.filter((item) => item.id !== space.id), space]); setSlug(space.slug); }} onCancel={spaces.length ? () => setSlug(spaces[0].slug) : undefined} /> }
         </main>
       </div>
     </div>
   );
+}
+
+
+function SelectedModule({ module, space, viewer, canManage, navigate }: { module: Module; space: Workspace; viewer: Viewer; canManage: boolean; navigate: (module: Module) => void }) {
+  switch (module) {
+    case "inventory": return <InventoryScreen space={space} />;
+    case "fuel": return <FuelScreen space={space} />;
+    case "catalog": return <CatalogScreen space={space} />;
+    case "purchases": return <PurchasesScreen space={space} />;
+    case "kardex": return <KardexScreen space={space} canManage={canManage} />;
+    case "activity": return <ActivityScreen space={space} />;
+    case "checkout": return <CheckoutScreen space={space} canManage={canManage} goToCash={() => navigate("cash")} />;
+    case "cash": return <CashScreen space={space} />;
+    case "assistant": return <AssistantScreen space={space} />;
+    case "integrations": return <IntegrationsScreen space={space} />;
+    case "settings": return <SettingsScreen space={space} viewer={viewer} />;
+    case "support": return <SupportScreen space={space} />;
+    case "home":
+    case "reports":
+      return <ReportsScreen space={space} dashboard={module === "home"} openStock={() => navigate("inventory")} openCash={() => navigate("cash")} openSettings={() => navigate("settings")} />;
+  }
 }

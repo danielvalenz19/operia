@@ -6,7 +6,7 @@
     "node": ">=24"
   },
   "scripts": {
-    "db:up": "docker compose up -d --wait db",
+    "db:up": "docker compose up -d --wait db mail",
     "db:migrate": "pnpm --filter @operia/database migrate",
     "db:generate": "pnpm --filter @operia/database generate",
     "dev": "pnpm --parallel --filter @operia/api --filter @operia/web dev",

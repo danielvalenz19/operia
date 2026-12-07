@@ -24,7 +24,7 @@ export async function readInventory(tx: Transaction, organizationId: string, fil
     all: undefined,
     expired: { lt: start },
     expiring: { gte: start, lte: horizon },
-    current: { gt: horizon },
+    current: undefined,
   };
   const contains = filter.q
     ? { contains: filter.q.replace(/[\\%_]/g, "\\$&"), mode: "insensitive" as const }
@@ -33,6 +33,7 @@ export async function readInventory(tx: Transaction, organizationId: string, fil
     organizationId,
     branchId: filter.branch,
     expiresAt: conditions[filter.status],
+    AND: filter.status === "current" ? [{ OR: [{ expiresAt: null }, { expiresAt: { gt: horizon } }] }] : undefined,
     OR: contains ? [
       { code: contains },
       { product: { name: contains } },
@@ -57,11 +58,12 @@ export async function readInventory(tx: Transaction, organizationId: string, fil
     lots: lots.map((lot) => ({
       id: lot.id,
       code: lot.code,
-      expiresAt: lot.expiresAt.toISOString().slice(0, 10),
+      expiresAt: lot.expiresAt?.toISOString().slice(0, 10) ?? null,
       quantity: lot.quantity,
+      quarantined: lot.quarantined,
       product: { sku: lot.product.sku, name: lot.product.name },
       branch: { id: lot.branch.id, name: lot.branch.name },
-      status: lot.expiresAt < start ? "expired" : lot.expiresAt <= horizon ? "expiring" : "current",
+      status: lot.expiresAt && lot.expiresAt < start ? "expired" : lot.expiresAt && lot.expiresAt <= horizon ? "expiring" : "current",
     })),
   };
 }

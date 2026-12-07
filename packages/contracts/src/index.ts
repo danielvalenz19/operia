@@ -28,7 +28,8 @@ export type Branch = { id: string; name: string };
 export type Lot = {
   id: string;
   code: string;
-  expiresAt: string;
+  expiresAt: string | null;
+  quarantined: boolean;
   quantity: number;
   product: { sku: string; name: string };
   branch: Branch;
@@ -46,5 +47,11 @@ export type Inventory = {
 export const lotIdInput = z.uuid();
 
 export type LotHistory = {
-  movements: { id: string; createdAt: string; quantity: number }[];
+  movements: { id: string; createdAt: string; quantity: number; kind: string; reason: string | null }[];
 };
+
+export * from "./fuel";
+
+export * from "./operations";
+
+export * from "./administration";

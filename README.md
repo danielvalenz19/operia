@@ -31,3 +31,22 @@ Las pruebas de integración y navegador crean cuentas y empresas de prueba con i
 - [Sistema visual Sello](DESIGN.md)
 - [Fundación local](docs/fundacion.md)
 - [Skills de diseño](docs/skills.md)
+
+## Gasolineras
+
+Seleccioná **Gasolineras** en el menú de la empresa y activá el módulo. Cargá al menos un precio vigente para registrar despachos. El crédito se habilita desde la activación o la configuración. Los clientes con crédito tienen un estado de cuenta con despachos y abonos.
+
+[Alcance y criterios del módulo](docs/egm/gasolineras.md)
+
+## Verificación y despliegue
+
+El correo local de verificación, recuperación e invitaciones se ve en [Mailpit](http://127.0.0.1:8025). Los accesos y datos de prueba se crean en la instancia local.
+
+```sh
+scripts/check-local-restore.sh
+```
+
+La prueba de restauración usa una base temporal y elimina el archivo de trabajo al finalizar. La base principal sigue sirviendo la aplicación durante la prueba.
+
+- [Estado frente al documento maestro](docs/estado-entrega.md)
+- [Configuración de despliegue e integraciones](docs/despliegue.md)

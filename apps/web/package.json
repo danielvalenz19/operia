@@ -4,15 +4,24 @@
   "scripts": {
     "dev": "next dev --hostname 127.0.0.1",
     "build": "next build",
-    "check": "tsc -p tsconfig.json"
+    "check": "tsc -p tsconfig.json",
+    "start": "next start --hostname 0.0.0.0"
   },
   "dependencies": {
     "@operia/contracts": "workspace:*",
+    "@radix-ui/react-slot": "^1.0.0",
+    "csv-parse": "^7.0.3",
     "lucide-react": "^0.577.0",
     "next": "^16.5.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
-    "@radix-ui/react-slot": "^1.0.0"
+    "read-excel-file": "^9.3.24",
+    "write-excel-file": "^4.1.4"
   },
-  "devDependencies": { "@types/node": "^24.0.0", "@types/react": "^19.0.0", "@types/react-dom": "^19.0.0", "typescript": "~5.9.3" }
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "typescript": "~5.9.3"
+  }
 }

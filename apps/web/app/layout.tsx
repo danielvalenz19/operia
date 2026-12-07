@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
+  referrer: "no-referrer",
   title: "Operia | Inventario",
   description: "Consultá y registrá los lotes de tu empresa.",
 };

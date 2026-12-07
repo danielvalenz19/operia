@@ -1,38 +1,31 @@
 import express, { type Request, type Response, type NextFunction } from "express";
 import { fromNodeHeaders, toNodeHandler } from "better-auth/node";
-import { asUser, db, selectWorkspace, type Transaction } from "@operia/database";
+import { asUser, db, selectWorkspace } from "@operia/database";
 import { lotFilter, lotIdInput, receiptInput, workspaceInput } from "@operia/contracts";
 import { auth } from "./auth";
 import { readInventory } from "./inventory";
 
-class ApiError extends Error {
-  constructor(readonly status: number, message: string) {
-    super(message);
-  }
-}
-
-function isDuplicate(error: unknown) {
-  return typeof error === "object" && error !== null && "code" in error && error.code === "P2002";
-}
+import { ApiError, isDuplicate, useWorkspace } from "./workspace";
+import { fuelRouter } from "./fuel";
+import { operationsRouter } from "./operations/index";
+import { recurrenteWebhook } from "./operations/recurrente-webhook";
+import { randomUUID } from "node:crypto";
+import { queueEvent } from "./operations/events";
+import { acceptInvitation } from "./operations/administration";
+import { lockOperations } from "./operations/context";
 
 const workspaceFields = { id: true, name: true, slug: true } as const;
 
-async function useWorkspace<T>(res: Response, slug: string, run: (tx: Transaction, id: string) => Promise<T>) {
-  const userId: string = res.locals.userId;
-  return asUser(userId, async (tx) => {
-    const membership = await tx.membership.findFirst({
-      where: { userId, organization: { slug } },
-      select: { organizationId: true },
-    });
-    if (!membership) throw new ApiError(404, "Espacio de trabajo no encontrado.");
-    await selectWorkspace(tx, membership.organizationId);
-    return run(tx, membership.organizationId);
-  });
-}
-
 export const app = express();
 app.disable("x-powered-by");
+app.use((_req, res, next) => {
+  res.locals.requestId = randomUUID();
+  res.setHeader("X-Request-ID", res.locals.requestId);
+  next();
+});
+app.use("/api/v1/integrations/recurrente/webhook", recurrenteWebhook);
 app.all("/api/auth/{*path}", toNodeHandler(auth));
+app.use("/api/v1/organizations/:slug/operations/catalog/import", express.json({ limit: "128kb" }));
 app.use(express.json({ limit: "32kb" }));
 
 app.get("/api/v1/health", async (_req, res) => {
@@ -54,6 +47,10 @@ app.use("/api/v1", async (req, res, next) => {
   if (!session) throw new ApiError(401, "Iniciá sesión para continuar.");
   res.locals.userId = session.user.id;
   next();
+});
+
+app.post("/api/v1/invitations/accept", async (req, res) => {
+  res.json(await acceptInvitation(res.locals.userId, req.body));
 });
 
 app.get("/api/v1/organizations", async (_req, res) => {
@@ -80,6 +77,7 @@ app.post("/api/v1/organizations", async (req, res) => {
       await tx.membership.create({ data: { organizationId: created.id, userId, role: "OWNER" } });
       await selectWorkspace(tx, created.id);
       await tx.branch.create({ data: { organizationId: created.id, name: "Sucursal principal" } });
+      await queueEvent(tx, { organizationId: created.id, kind: "WORKSPACE_CREATED", referenceId: created.id, title: "Empresa creada", description: "La sucursal principal está lista." });
       return created;
     });
     res.status(201).json(organization);
@@ -91,6 +89,10 @@ app.post("/api/v1/organizations", async (req, res) => {
     if (previous?.name !== input.data.name) throw new ApiError(409, "Ese identificador ya está en uso.");
     res.json(previous);
   }
+});
+
+app.get("/api/v1/organizations/:slug/role", async (req, res) => {
+  res.json(await useWorkspace(res, req.params.slug, async (_tx, _id, role) => ({ role })));
 });
 
 app.get("/api/v1/organizations/:slug/lots", async (req, res) => {
@@ -108,7 +110,7 @@ app.get("/api/v1/organizations/:slug/lots/:lotId", async (req, res) => {
     where: { organizationId_id: { organizationId, id: id.data } },
     select: {
       movements: {
-        select: { id: true, createdAt: true, quantity: true },
+        select: { id: true, createdAt: true, quantity: true, kind: true, reason: true },
         orderBy: [{ createdAt: "desc" }, { id: "desc" }],
         take: 25,
       },
@@ -124,12 +126,15 @@ app.post("/api/v1/organizations/:slug/lots", async (req, res) => {
   if (!input.success) throw new ApiError(400, "Revisá el producto, lote, vencimiento y cantidad.");
   const { sku, product, branchId, code, expiresAt, quantity } = input.data;
   try {
-    const lot = await useWorkspace(res, req.params.slug, async (tx, organizationId) => {
+    const lot = await useWorkspace(res, req.params.slug, async (tx, organizationId, role) => {
+      if (role === "CASHIER") throw new ApiError(403, "La cuenta de caja no puede registrar entradas de inventario.");
+      await lockOperations(tx, organizationId);
       const branch = await tx.branch.findUnique({ where: { organizationId_id: { organizationId, id: branchId } } });
       if (!branch) throw new ApiError(404, "Sucursal no encontrada.");
 
       await tx.product.createMany({ data: { organizationId, sku, name: product }, skipDuplicates: true });
       const item = await tx.product.findUniqueOrThrow({ where: { organizationId_sku: { organizationId, sku } } });
+      if (!item.trackLots || !item.active) throw new ApiError(409, "Este producto no admite entradas por lote desde esta pantalla.");
       if (item.name !== product) throw new ApiError(409, "El SKU ya corresponde a otro nombre de producto.");
       const received = await tx.lot.create({
         data: { organizationId, branchId, productId: item.id, code, expiresAt: new Date(expiresAt), quantity },
@@ -146,6 +151,9 @@ app.post("/api/v1/organizations/:slug/lots", async (req, res) => {
   }
 });
 
+app.use("/api/v1/organizations/:slug/fuel", fuelRouter);
+app.use("/api/v1/organizations/:slug/operations", operationsRouter);
+
 app.use((error: unknown, _req: Request, res: Response, _next: NextFunction) => {
   if (error instanceof ApiError) {
     res.status(error.status).json({ message: error.message });
@@ -155,6 +163,7 @@ app.use((error: unknown, _req: Request, res: Response, _next: NextFunction) => {
     res.status(400).json({ message: "Revisá el formato de la solicitud." });
     return;
   }
-  console.error(error instanceof Error ? error.name : "Unhandled error");
+  const code = typeof error === "object" && error !== null && "code" in error && typeof error.code === "string" ? error.code : undefined;
+  console.error(JSON.stringify({ level: "error", requestId: res.locals.requestId, error: error instanceof Error ? error.name : "UnhandledError", code }));
   res.status(500).json({ message: "Ocurrió un error. Volvé a intentarlo." });
 });

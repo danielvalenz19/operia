@@ -1,0 +1,64 @@
+name: operia-production
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: operia
+      POSTGRES_USER: operia_owner
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?required}
+      OPERIA_APP_PASSWORD: ${OPERIA_APP_PASSWORD:?required}
+    volumes:
+      - database:/var/lib/postgresql/data
+      - ./infra/postgres/init.sh:/docker-entrypoint-initdb.d/01-app-role.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U operia_owner -d operia"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+  migrate:
+    image: operia-api:local
+    build:
+      context: .
+      target: api
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: ${MIGRATION_DATABASE_URL:?required}
+    command: ["pnpm", "db:migrate"]
+  api:
+    image: operia-api:local
+    build:
+      context: .
+      target: api
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    environment:
+      NODE_ENV: production
+      API_HOST: 0.0.0.0
+      API_PORT: 4000
+      APP_DATABASE_URL: ${RUNTIME_DATABASE_URL:?required}
+      BETTER_AUTH_URL: ${BETTER_AUTH_URL:?required}
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?required}
+      OPERIA_REQUIRE_VERIFIED_EMAIL: "true"
+      OPERIA_SMTP_HOST: ${OPERIA_SMTP_HOST:?required}
+      OPERIA_SMTP_PORT: ${OPERIA_SMTP_PORT:-587}
+      OPERIA_SMTP_SECURE: ${OPERIA_SMTP_SECURE:-false}
+      OPERIA_SMTP_USER: ${OPERIA_SMTP_USER:?required}
+      OPERIA_SMTP_PASSWORD: ${OPERIA_SMTP_PASSWORD:?required}
+      OPERIA_MAIL_FROM: ${OPERIA_MAIL_FROM:?required}
+    restart: unless-stopped
+  web:
+    image: operia-web:local
+    build:
+      context: .
+      target: web
+    depends_on:
+      - api
+    ports:
+      - "127.0.0.1:3000:3000"
+    restart: unless-stopped
+volumes:
+  database:

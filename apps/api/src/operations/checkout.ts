@@ -1,0 +1,193 @@
+import { Router } from "express";
+import { lotIdInput, operationPage, retailReturnInput, saleInput } from "@operia/contracts";
+import type { Transaction } from "@operia/database";
+import { ApiError } from "../workspace";
+import { dateWindow } from "../inventory";
+import { cashExpected, openShift } from "./cash";
+import { digest, onceOperation, requireBranch, scoped, validate } from "./context";
+import { adjustLot, receiveUnits } from "./stock";
+
+export const checkout = Router({ mergeParams: true });
+const ticketInclude = {
+  branch: { select: { name: true } },
+  items: { orderBy: { id: "asc" } },
+  payments: { orderBy: { id: "asc" } },
+  returns: { select: { totalCents: true } },
+} as const;
+
+async function ticket(tx: Transaction, organizationId: string, id: string) {
+  const sale = await tx.retailSale.findUnique({ where: { organizationId_id: { organizationId, id } }, include: ticketInclude });
+  if (!sale) throw new ApiError(404, "Ticket no encontrado.");
+  const { requestHash: _, returns, number, ...rest } = sale;
+  return { ...rest, number: number.toString(), returned: rest.items.every((item) => item.returned === item.quantity),
+    returnedCents: returns.reduce((sum, item) => sum + item.totalCents, 0) };
+}
+
+checkout.get<"/sales", { slug: string }>("/sales", async (req, res) => {
+  const branchId = validate(lotIdInput, req.query.branch, "Elegí una sucursal.");
+  const page = validate(operationPage, req.query.page, "Página inválida.");
+  const data = await scoped(res, req.params.slug, async (tx, organizationId) => {
+    await requireBranch(tx, organizationId, branchId);
+    const where = { organizationId, branchId };
+    const records = await tx.retailSale.findMany({
+      where, skip: (page - 1) * 25, take: 25, orderBy: { number: "desc" },
+      select: { id: true, number: true, totalCents: true, createdAt: true, items: { select: { quantity: true, returned: true } } },
+    });
+    return {
+      records: records.map(({ items, number, ...rest }) => ({ ...rest, number: number.toString(), returned: items.every((item) => item.returned === item.quantity) })),
+      total: await tx.retailSale.count({ where }), page,
+    };
+  }, { checkout: true });
+  res.json(data);
+});
+
+checkout.get<"/sales/:id", { slug: string; id: string }>("/sales/:id", async (req, res) => {
+  const id = validate(lotIdInput, req.params.id, "Ticket inválido.");
+  res.json(await scoped(res, req.params.slug, (tx, organizationId) => ticket(tx, organizationId, id), { checkout: true }));
+});
+
+checkout.post<"/sales", { slug: string }>("/sales", async (req, res) => {
+  const data = validate(saleInput, req.body, "Revisá el carrito, los pagos y el descuento.");
+  const result = await scoped(res, req.params.slug, async (tx, organizationId, actorId, role) => {
+    const key = { organizationId, id: data.id };
+    const requestHash = digest(data);
+    const previous = await tx.retailSale.findUnique({ where: { organizationId_id: key }, select: { requestHash: true } });
+    if (previous) {
+      if (previous.requestHash !== requestHash) throw new ApiError(409, "El intento ya corresponde a otra venta.");
+      return ticket(tx, organizationId, data.id);
+    }
+    if (data.discountCents && role !== "OWNER") throw new ApiError(403, "El descuento requiere autorización de administrador.");
+    const shift = await openShift(tx, organizationId, data.shiftId);
+    if (shift.branchId !== data.branchId) throw new ApiError(409, "Esa caja corresponde a otra sucursal.");
+    const { start } = dateWindow();
+
+    const lines = [];
+    for (const item of data.items) {
+      const product = await tx.product.findUnique({ where: { organizationId_id: { organizationId, id: item.productId } } });
+      if (!product?.active || product.restricted) throw new ApiError(409, "El producto está archivado o requiere una venta autorizada.");
+      const presentation = item.presentationId ? await tx.presentation.findUnique({
+        where: { organizationId_id: { organizationId, id: item.presentationId } },
+      }) : null;
+      if (item.presentationId && (!presentation || presentation.productId !== product.id)) {
+        throw new ApiError(409, "La presentación no corresponde al producto.");
+      }
+      const unitPriceCents = presentation?.priceCents ?? product.priceCents;
+      if (!unitPriceCents || unitPriceCents !== item.expectedCents) throw new ApiError(409, `El precio de ${product.name} cambió. Actualizá el carrito.`);
+      lines.push({ sku: product.sku, productName: product.name, factor: presentation?.baseUnits ?? 1,
+        unitName: presentation?.name ?? product.baseUnit, quantity: item.quantity, unitPriceCents, productId: product.id });
+    }
+    const gross = lines.reduce((total, item) => total + item.unitPriceCents * item.quantity, 0);
+    const totalCents = gross - data.discountCents;
+    if (totalCents <= 0 || totalCents > 100000000) throw new ApiError(400, "Revisá el total y el descuento autorizado.");
+    if (data.payments.reduce((sum, payment) => sum + payment.amountCents, 0) !== totalCents) {
+      throw new ApiError(400, "Los pagos deben sumar el total de la venta.");
+    }
+    const paidCash = data.payments.filter((payment) => payment.method === "CASH").reduce((sum, payment) => sum + payment.amountCents, 0);
+    const tenderedCents = data.tenderedCents || paidCash;
+    if (tenderedCents < paidCash || (!paidCash && tenderedCents)) throw new ApiError(400, "Revisá el efectivo recibido.");
+    await tx.retailSale.create({
+      data: { ...key, branchId: data.branchId, shiftId: shift.id, actorId, businessDate: start, requestHash, totalCents,
+        discountCents: data.discountCents, discountReason: data.discountReason, tenderedCents, changeCents: tenderedCents - paidCash },
+      select: { id: true },
+    });
+
+    for (const line of lines) {
+      const { productId, ...snapshot } = line;
+      const created = await tx.saleLine.create({ data: { ...snapshot, organizationId, saleId: data.id }, select: { id: true } });
+      let remaining = line.quantity * line.factor;
+      const lots = await tx.lot.findMany({
+        where: { organizationId, branchId: data.branchId, productId, quantity: { gt: 0 }, quarantined: false,
+          OR: [{ expiresAt: null }, { expiresAt: { gte: start } }] },
+        orderBy: [{ expiresAt: { sort: "asc", nulls: "last" } }, { createdAt: "asc" }, { id: "asc" }],
+      });
+      for (const lot of lots) {
+        const used = Math.min(lot.quantity, remaining);
+        await adjustLot(tx, organizationId, lot.id, -used);
+        await tx.saleAllocation.create({ data: { organizationId, lineId: created.id, lotId: lot.id, units: used, unitCostCents: lot.unitCostCents } });
+        await tx.stockMovement.create({
+          data: { organizationId, lotId: lot.id, actorId, quantity: -used, kind: "SALE", referenceId: data.id },
+        });
+        remaining -= used;
+        if (!remaining) break;
+      }
+      if (remaining) throw new ApiError(409, `Existencias vendibles insuficientes para ${line.productName}.`);
+    }
+    await tx.salePayment.createMany({ data: data.payments.map((payment) => ({ ...payment, organizationId, saleId: data.id })) });
+    if (paidCash) await tx.cashMovement.create({ data: {
+      organizationId, shiftId: shift.id, actorId, kind: "SALE", amountCents: paidCash, reason: "Venta registrada",
+    } });
+    return ticket(tx, organizationId, data.id);
+  }, { write: true, checkout: true });
+  res.json(result);
+});
+
+checkout.post<"/sales/returns", { slug: string }>("/sales/returns", async (req, res) => {
+  const data = validate(retailReturnInput, req.body, "Ingresá el motivo de la devolución.");
+  const result = await scoped(res, req.params.slug, (tx, organizationId, actorId) => onceOperation(tx, organizationId, "sale-return", data, async () => {
+    const sale = await tx.retailSale.findUnique({
+      where: { organizationId_id: { organizationId, id: data.saleId } },
+      include: { returns: true, payments: true, items: { include: { allocations: { include: { lot: true } } } } },
+    });
+    if (!sale) throw new ApiError(404, "Venta no encontrada.");
+
+    if (sale.payments.some((payment) => payment.method !== "CASH")) {
+      throw new ApiError(409, "Esta devolución requiere conciliación con el medio de pago externo.");
+    }
+    const shift = await openShift(tx, organizationId, data.shiftId);
+    if (shift.branchId !== sale.branchId) throw new ApiError(409, "La caja debe corresponder a la sucursal de la venta.");
+    const selection = data.items ?? sale.items.filter((line) => line.returned < line.quantity)
+      .map((line) => ({ lineId: line.id, quantity: line.quantity - line.returned }));
+    if (!selection.length || new Set(selection.map((item) => item.lineId)).size !== selection.length) {
+      throw new ApiError(409, "Elegí artículos pendientes de devolver.");
+    }
+    const selected = selection.map((item) => {
+      const line = sale.items.find((row) => row.id === item.lineId);
+      if (!line || item.quantity > line.quantity - line.returned) throw new ApiError(409, "La devolución supera las unidades pendientes.");
+      return { ...item, line };
+    });
+    const gross = sale.items.reduce((sum, line) => sum + line.quantity * line.unitPriceCents, 0);
+    const previouslyReturnedGross = sale.items.reduce((sum, line) => sum + line.returned * line.unitPriceCents, 0);
+    const currentGross = selected.reduce((sum, item) => sum + item.quantity * item.line.unitPriceCents, previouslyReturnedGross);
+    const cumulativeRefund = Number((BigInt(currentGross) * BigInt(sale.totalCents) + BigInt(Math.floor(gross / 2))) / BigInt(gross));
+    const refund = cumulativeRefund - sale.returns.reduce((sum, item) => sum + item.totalCents, 0);
+    if (refund < 0) throw new ApiError(409, "El saldo de devolución requiere revisión.");
+    if (refund && await cashExpected(tx, organizationId, shift.id, shift.openingCents) < refund) {
+      throw new ApiError(409, "La caja no tiene suficiente efectivo para esta devolución.");
+    }
+    let cost = 0n;
+    let uncostedUnits = 0;
+    for (const { line, quantity } of selected) {
+      let remaining = line.factor * quantity;
+      for (const allocation of [...line.allocations].sort((a, b) => a.id.localeCompare(b.id))) {
+        const units = Math.min(remaining, allocation.units - allocation.returnedUnits);
+        if (!units) continue;
+        const original = allocation.lot;
+        const lot = await receiveUnits(tx, {
+          organizationId, branchId: sale.branchId, productId: original.productId, code: `DEV-${original.id}`,
+          expiresAt: original.expiresAt, units, unitCostCents: allocation.unitCostCents, quarantined: true,
+        });
+        await tx.stockMovement.create({ data: {
+          organizationId, lotId: lot.id, actorId, kind: "SALE_RETURN", quantity: units, reason: data.reason, referenceId: data.id,
+        } });
+        await tx.saleAllocation.update({ where: { organizationId_id: { organizationId, id: allocation.id } }, data: { returnedUnits: { increment: units } } });
+        if (allocation.unitCostCents === null) uncostedUnits += units;
+        else cost += BigInt(units) * BigInt(allocation.unitCostCents);
+        remaining -= units;
+        if (!remaining) break;
+      }
+      if (remaining) throw new ApiError(409, "El detalle de lotes requiere revisión antes de reintegrar la venta.");
+      await tx.saleLine.update({
+        where: { organizationId_id: { organizationId, id: line.id } },
+        data: { returned: { increment: quantity } },
+      });
+    }
+    await tx.retailReturn.create({ data: {
+      id: data.id, organizationId, saleId: sale.id, actorId, reason: data.reason, totalCents: refund, knownCostCents: cost, uncostedUnits,
+    } });
+    if (refund) await tx.cashMovement.create({ data: {
+      organizationId, shiftId: shift.id, actorId, kind: "RETURN", amountCents: -refund, reason: data.reason,
+    } });
+    return { id: data.id };
+  }), { write: true, owner: true });
+  res.json(result);
+});

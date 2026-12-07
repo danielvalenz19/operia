@@ -1,0 +1,11 @@
+.git
+.github
+.agents
+.env
+.env.*
+**/node_modules
+**/.next
+**/*.tsbuildinfo
+packages/database/src/generated
+playwright-report
+test-results
