@@ -1,0 +1,92 @@
+[
+  {
+    "archivo": "administracion.pdf",
+    "paginas": 44,
+    "enlacesInternos": 39
+  },
+  {
+    "archivo": "analisis.pdf",
+    "paginas": 18,
+    "enlacesInternos": 14
+  },
+  {
+    "archivo": "caja.pdf",
+    "paginas": 14,
+    "enlacesInternos": 9
+  },
+  {
+    "archivo": "cobranza.pdf",
+    "paginas": 11,
+    "enlacesInternos": 7
+  },
+  {
+    "archivo": "compras.pdf",
+    "paginas": 12,
+    "enlacesInternos": 8
+  },
+  {
+    "archivo": "distribuidoras.pdf",
+    "paginas": 14,
+    "enlacesInternos": 9
+  },
+  {
+    "archivo": "empleados.pdf",
+    "paginas": 10,
+    "enlacesInternos": 8
+  },
+  {
+    "archivo": "farmacias.pdf",
+    "paginas": 11,
+    "enlacesInternos": 6
+  },
+  {
+    "archivo": "gasolineras.pdf",
+    "paginas": 14,
+    "enlacesInternos": 10
+  },
+  {
+    "archivo": "general.pdf",
+    "paginas": 160,
+    "enlacesInternos": 139
+  },
+  {
+    "archivo": "implementacion.pdf",
+    "paginas": 18,
+    "enlacesInternos": 15
+  },
+  {
+    "archivo": "inventario.pdf",
+    "paginas": 25,
+    "enlacesInternos": 17
+  },
+  {
+    "archivo": "minoristas.pdf",
+    "paginas": 9,
+    "enlacesInternos": 6
+  },
+  {
+    "archivo": "moda.pdf",
+    "paginas": 9,
+    "enlacesInternos": 5
+  },
+  {
+    "archivo": "seguridad.pdf",
+    "paginas": 13,
+    "enlacesInternos": 11
+  },
+  {
+    "archivo": "soluciones.pdf",
+    "paginas": 11,
+    "enlacesInternos": 10
+  },
+  {
+    "archivo": "tecnologia.pdf",
+    "paginas": 13,
+    "enlacesInternos": 6
+  },
+  {
+    "archivo": "ventas.pdf",
+    "paginas": 16,
+    "enlacesInternos": 10
+  }
+]

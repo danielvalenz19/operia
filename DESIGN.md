@@ -17,3 +17,7 @@ La tabla de inventario presenta fecha y estado de vencimiento juntos. El encabez
 Mostrar arriba el precio vigente por combustible y su fecha efectiva, con la estación a la vista. Antes de guardar un despacho, mostrar el precio por galón y el total. Las cuentas por cobrar muestran los saldos de la empresa; el estado de cuenta conserva la estación de cada despacho.
 
 En conciliación física, mostrar el día, las diferencias en galones y el estado de cada combustible antes del detalle de lecturas. El historial de revisiones queda disponible debajo del cierre correspondiente.
+
+## Centro de Ayuda
+
+La ayuda usa Poppins y el logotipo invertido en una cabecera grafito. El inicio presenta la búsqueda junto a cuatro tareas frecuentes. Los artículos dedican una columna al texto, una a temas y otra al índice de secciones. Las capturas llevan título y ampliación por teclado. A 720 px el menú pasa sobre el artículo y las tablas se desplazan dentro de su región. El sitio y las ediciones PDF comparten texto y orden de lectura. Los manuales de plataforma se mantienen en el repositorio técnico.

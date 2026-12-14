@@ -1,0 +1,1308 @@
+{
+  "modules": [
+    {
+      "id": "home",
+      "title": "Inicio",
+      "group": "General"
+    },
+    {
+      "id": "activity",
+      "title": "Actividad",
+      "group": "General"
+    },
+    {
+      "id": "inventory",
+      "title": "Inventario",
+      "group": "Inventario"
+    },
+    {
+      "id": "catalog",
+      "title": "Catálogo",
+      "group": "Inventario"
+    },
+    {
+      "id": "purchases",
+      "title": "Compras",
+      "group": "Comercial"
+    },
+    {
+      "id": "kardex",
+      "title": "Kardex",
+      "group": "Inventario"
+    },
+    {
+      "id": "checkout",
+      "title": "Punto de venta",
+      "group": "Comercial"
+    },
+    {
+      "id": "cash",
+      "title": "Caja",
+      "group": "Finanzas"
+    },
+    {
+      "id": "credit",
+      "title": "Cuentas por cobrar",
+      "group": "Finanzas"
+    },
+    {
+      "id": "expenses",
+      "title": "Gastos",
+      "group": "Finanzas"
+    },
+    {
+      "id": "fel",
+      "title": "Facturación FEL",
+      "group": "Finanzas"
+    },
+    {
+      "id": "quotes",
+      "title": "Cotizaciones",
+      "group": "Clientes"
+    },
+    {
+      "id": "whatsapp",
+      "title": "WhatsApp",
+      "group": "Clientes"
+    },
+    {
+      "id": "arm",
+      "title": "ARM",
+      "group": "Clientes"
+    },
+    {
+      "id": "crm",
+      "title": "CRM",
+      "group": "Clientes"
+    },
+    {
+      "id": "fuel",
+      "title": "Gasolineras",
+      "group": "Comercial"
+    },
+    {
+      "id": "reports",
+      "title": "Reportes",
+      "group": "Analytics"
+    },
+    {
+      "id": "analytics",
+      "title": "Analytics",
+      "group": "Analytics"
+    },
+    {
+      "id": "intelligence",
+      "title": "Intelligence",
+      "group": "Analytics"
+    },
+    {
+      "id": "assistant",
+      "title": "Asistente",
+      "group": "Analytics"
+    },
+    {
+      "id": "integrations",
+      "title": "Integraciones",
+      "group": "Administración"
+    },
+    {
+      "id": "onboarding",
+      "title": "Preparar empresa",
+      "group": "Administración"
+    },
+    {
+      "id": "subscription",
+      "title": "Suscripción",
+      "group": "Administración"
+    },
+    {
+      "id": "settings",
+      "title": "Configuración",
+      "group": "Administración"
+    },
+    {
+      "id": "support",
+      "title": "Soporte",
+      "group": "Administración"
+    }
+  ],
+  "web": [
+    "apps/web/app/comercial/[sector]/page.tsx",
+    "apps/web/app/comercial/page.tsx",
+    "apps/web/app/consola/page.tsx",
+    "apps/web/app/cotizacion/page.tsx",
+    "apps/web/app/cuenta/page.tsx",
+    "apps/web/app/page.tsx",
+    "apps/web/app/recuperar/page.tsx",
+    "apps/web/app/soporte-operia/page.tsx"
+  ],
+  "api": [
+    {
+      "file": "apps/api/src/app.ts",
+      "router": "app",
+      "method": "USE",
+      "path": "/api/v1/integrations/meta/whatsapp/webhook"
+    },
+    {
+      "file": "apps/api/src/app.ts",
+      "router": "app",
+      "method": "USE",
+      "path": "/api/v1/integrations/recurrente/live"
+    },
+    {
+      "file": "apps/api/src/app.ts",
+      "router": "app",
+      "method": "USE",
+      "path": "/api/v1/integrations/recurrente/webhook"
+    },
+    {
+      "file": "apps/api/src/app.ts",
+      "router": "app",
+      "method": "ALL",
+      "path": "/api/auth/{*path}"
+    },
+    {
+      "file": "apps/api/src/app.ts",
+      "router": "app",
+      "method": "USE",
+      "path": "/api/v1/organizations/:slug/operations/catalog/import"
+    },
+    {
+      "file": "apps/api/src/app.ts",
+      "router": "app",
+      "method": "USE",
+      "path": "/api/v1/public/quotes"
+    },
+    {
+      "file": "apps/api/src/app.ts",
+      "router": "app",
+      "method": "GET",
+      "path": "/api/v1/health/live"
+    },
+    {
+      "file": "apps/api/src/app.ts",
+      "router": "app",
+      "method": "GET",
+      "path": "/api/v1/health"
+    },
+    {
+      "file": "apps/api/src/app.ts",
+      "router": "app",
+      "method": "GET",
+      "path": "/api/v1/plans"
+    },
+    {
+      "file": "apps/api/src/app.ts",
+      "router": "app",
+      "method": "POST",
+      "path": "/api/v1/demo-requests"
+    },
+    {
+      "file": "apps/api/src/app.ts",
+      "router": "app",
+      "method": "USE",
+      "path": "/api/v1"
+    },
+    {
+      "file": "apps/api/src/app.ts",
+      "router": "app",
+      "method": "USE",
+      "path": "/api/v1/platform/support"
+    },
+    {
+      "file": "apps/api/src/app.ts",
+      "router": "app",
+      "method": "USE",
+      "path": "/api/v1/platform/console"
+    },
+    {
+      "file": "apps/api/src/app.ts",
+      "router": "app",
+      "method": "POST",
+      "path": "/api/v1/invitations/accept"
+    },
+    {
+      "file": "apps/api/src/app.ts",
+      "router": "app",
+      "method": "GET",
+      "path": "/api/v1/organizations"
+    },
+    {
+      "file": "apps/api/src/app.ts",
+      "router": "app",
+      "method": "POST",
+      "path": "/api/v1/organizations"
+    },
+    {
+      "file": "apps/api/src/app.ts",
+      "router": "app",
+      "method": "USE",
+      "path": "/api/v1/organizations/:slug"
+    },
+    {
+      "file": "apps/api/src/app.ts",
+      "router": "app",
+      "method": "GET",
+      "path": "/api/v1/organizations/:slug/access"
+    },
+    {
+      "file": "apps/api/src/app.ts",
+      "router": "app",
+      "method": "GET",
+      "path": "/api/v1/organizations/:slug/role"
+    },
+    {
+      "file": "apps/api/src/app.ts",
+      "router": "app",
+      "method": "GET",
+      "path": "/api/v1/organizations/:slug/lots"
+    },
+    {
+      "file": "apps/api/src/app.ts",
+      "router": "app",
+      "method": "GET",
+      "path": "/api/v1/organizations/:slug/lots/:lotId"
+    },
+    {
+      "file": "apps/api/src/app.ts",
+      "router": "app",
+      "method": "POST",
+      "path": "/api/v1/organizations/:slug/lots"
+    },
+    {
+      "file": "apps/api/src/app.ts",
+      "router": "app",
+      "method": "USE",
+      "path": "/api/v1/organizations/:slug/fuel"
+    },
+    {
+      "file": "apps/api/src/app.ts",
+      "router": "app",
+      "method": "USE",
+      "path": "/api/v1/organizations/:slug/operations"
+    },
+    {
+      "file": "apps/api/src/fuel.ts",
+      "router": "fuelRouter",
+      "method": "GET",
+      "path": "/"
+    },
+    {
+      "file": "apps/api/src/fuel.ts",
+      "router": "fuelRouter",
+      "method": "POST",
+      "path": "/receipts"
+    },
+    {
+      "file": "apps/api/src/fuel.ts",
+      "router": "fuelRouter",
+      "method": "GET",
+      "path": "/closings"
+    },
+    {
+      "file": "apps/api/src/fuel.ts",
+      "router": "fuelRouter",
+      "method": "POST",
+      "path": "/closings"
+    },
+    {
+      "file": "apps/api/src/fuel.ts",
+      "router": "fuelRouter",
+      "method": "POST",
+      "path": "/settings"
+    },
+    {
+      "file": "apps/api/src/fuel.ts",
+      "router": "fuelRouter",
+      "method": "POST",
+      "path": "/stations"
+    },
+    {
+      "file": "apps/api/src/fuel.ts",
+      "router": "fuelRouter",
+      "method": "POST",
+      "path": "/prices"
+    },
+    {
+      "file": "apps/api/src/fuel.ts",
+      "router": "fuelRouter",
+      "method": "POST",
+      "path": "/customers"
+    },
+    {
+      "file": "apps/api/src/fuel.ts",
+      "router": "fuelRouter",
+      "method": "POST",
+      "path": "/customers/:customerId/link"
+    },
+    {
+      "file": "apps/api/src/fuel.ts",
+      "router": "fuelRouter",
+      "method": "POST",
+      "path": "/dispatches"
+    },
+    {
+      "file": "apps/api/src/fuel.ts",
+      "router": "fuelRouter",
+      "method": "POST",
+      "path": "/payments"
+    },
+    {
+      "file": "apps/api/src/fuel.ts",
+      "router": "fuelRouter",
+      "method": "GET",
+      "path": "/customers/:customerId/statement"
+    },
+    {
+      "file": "apps/api/src/operations/administration.ts",
+      "router": "administration",
+      "method": "GET",
+      "path": "/settings"
+    },
+    {
+      "file": "apps/api/src/operations/administration.ts",
+      "router": "administration",
+      "method": "POST",
+      "path": "/settings"
+    },
+    {
+      "file": "apps/api/src/operations/administration.ts",
+      "router": "administration",
+      "method": "POST",
+      "path": "/invitations"
+    },
+    {
+      "file": "apps/api/src/operations/administration.ts",
+      "router": "administration",
+      "method": "POST",
+      "path": "/branches"
+    },
+    {
+      "file": "apps/api/src/operations/administration.ts",
+      "router": "administration",
+      "method": "GET",
+      "path": "/support"
+    },
+    {
+      "file": "apps/api/src/operations/administration.ts",
+      "router": "administration",
+      "method": "POST",
+      "path": "/support"
+    },
+    {
+      "file": "apps/api/src/operations/administration.ts",
+      "router": "administration",
+      "method": "POST",
+      "path": "/capabilities"
+    },
+    {
+      "file": "apps/api/src/operations/administration.ts",
+      "router": "administration",
+      "method": "GET",
+      "path": "/team/access"
+    },
+    {
+      "file": "apps/api/src/operations/administration.ts",
+      "router": "administration",
+      "method": "POST",
+      "path": "/team/access"
+    },
+    {
+      "file": "apps/api/src/operations/analytics-schedules.ts",
+      "router": "analyticsSchedules",
+      "method": "GET",
+      "path": "/analytics/schedules"
+    },
+    {
+      "file": "apps/api/src/operations/analytics-schedules.ts",
+      "router": "analyticsSchedules",
+      "method": "POST",
+      "path": "/analytics/schedules"
+    },
+    {
+      "file": "apps/api/src/operations/analytics-schedules.ts",
+      "router": "analyticsSchedules",
+      "method": "POST",
+      "path": "/analytics/schedules/:id/cancel"
+    },
+    {
+      "file": "apps/api/src/operations/analytics-schedules.ts",
+      "router": "analyticsSchedules",
+      "method": "GET",
+      "path": "/analytics/executions/:id"
+    },
+    {
+      "file": "apps/api/src/operations/analytics.ts",
+      "router": "analytics",
+      "method": "GET",
+      "path": "/analytics/catalog"
+    },
+    {
+      "file": "apps/api/src/operations/analytics.ts",
+      "router": "analytics",
+      "method": "POST",
+      "path": "/analytics/query"
+    },
+    {
+      "file": "apps/api/src/operations/analytics.ts",
+      "router": "analytics",
+      "method": "GET",
+      "path": "/analytics/dashboards"
+    },
+    {
+      "file": "apps/api/src/operations/analytics.ts",
+      "router": "analytics",
+      "method": "POST",
+      "path": "/analytics/dashboards"
+    },
+    {
+      "file": "apps/api/src/operations/analytics.ts",
+      "router": "analytics",
+      "method": "POST",
+      "path": "/analytics/dashboards/delete"
+    },
+    {
+      "file": "apps/api/src/operations/analytics.ts",
+      "router": "analytics",
+      "method": "GET",
+      "path": "/analytics/intelligence"
+    },
+    {
+      "file": "apps/api/src/operations/analytics.ts",
+      "router": "analytics",
+      "method": "POST",
+      "path": "/analytics/intelligence/settings"
+    },
+    {
+      "file": "apps/api/src/operations/analytics.ts",
+      "router": "analytics",
+      "method": "POST",
+      "path": "/analytics/intelligence"
+    },
+    {
+      "file": "apps/api/src/operations/arm.ts",
+      "router": "arm",
+      "method": "GET",
+      "path": "/arm"
+    },
+    {
+      "file": "apps/api/src/operations/arm.ts",
+      "router": "arm",
+      "method": "POST",
+      "path": "/arm/versions"
+    },
+    {
+      "file": "apps/api/src/operations/arm.ts",
+      "router": "arm",
+      "method": "POST",
+      "path": "/arm/state"
+    },
+    {
+      "file": "apps/api/src/operations/arm.ts",
+      "router": "arm",
+      "method": "POST",
+      "path": "/arm/runs"
+    },
+    {
+      "file": "apps/api/src/operations/arm.ts",
+      "router": "arm",
+      "method": "POST",
+      "path": "/arm/runs/:id/decision"
+    },
+    {
+      "file": "apps/api/src/operations/assistant.ts",
+      "router": "assistant",
+      "method": "GET",
+      "path": "/assistant"
+    },
+    {
+      "file": "apps/api/src/operations/assistant.ts",
+      "router": "assistant",
+      "method": "POST",
+      "path": "/assistant"
+    },
+    {
+      "file": "apps/api/src/operations/cash.ts",
+      "router": "cash",
+      "method": "GET",
+      "path": "/cash"
+    },
+    {
+      "file": "apps/api/src/operations/cash.ts",
+      "router": "cash",
+      "method": "POST",
+      "path": "/cash/registers"
+    },
+    {
+      "file": "apps/api/src/operations/cash.ts",
+      "router": "cash",
+      "method": "POST",
+      "path": "/cash/open"
+    },
+    {
+      "file": "apps/api/src/operations/cash.ts",
+      "router": "cash",
+      "method": "POST",
+      "path": "/cash/movements"
+    },
+    {
+      "file": "apps/api/src/operations/cash.ts",
+      "router": "cash",
+      "method": "POST",
+      "path": "/cash/close"
+    },
+    {
+      "file": "apps/api/src/operations/catalog.ts",
+      "router": "catalog",
+      "method": "GET",
+      "path": "/catalog"
+    },
+    {
+      "file": "apps/api/src/operations/catalog.ts",
+      "router": "catalog",
+      "method": "GET",
+      "path": "/serialized-items"
+    },
+    {
+      "file": "apps/api/src/operations/catalog.ts",
+      "router": "catalog",
+      "method": "POST",
+      "path": "/catalog/products"
+    },
+    {
+      "file": "apps/api/src/operations/catalog.ts",
+      "router": "catalog",
+      "method": "POST",
+      "path": "/catalog/products/:id"
+    },
+    {
+      "file": "apps/api/src/operations/catalog.ts",
+      "router": "catalog",
+      "method": "POST",
+      "path": "/catalog/presentations"
+    },
+    {
+      "file": "apps/api/src/operations/catalog.ts",
+      "router": "catalog",
+      "method": "POST",
+      "path": "/catalog/products/:id/variants"
+    },
+    {
+      "file": "apps/api/src/operations/catalog.ts",
+      "router": "catalog",
+      "method": "POST",
+      "path": "/catalog/products/:id/variants/:variantId"
+    },
+    {
+      "file": "apps/api/src/operations/catalog.ts",
+      "router": "catalog",
+      "method": "POST",
+      "path": "/catalog/import/preview"
+    },
+    {
+      "file": "apps/api/src/operations/catalog.ts",
+      "router": "catalog",
+      "method": "POST",
+      "path": "/catalog/import"
+    },
+    {
+      "file": "apps/api/src/operations/catalog.ts",
+      "router": "catalog",
+      "method": "GET",
+      "path": "/catalog/export"
+    },
+    {
+      "file": "apps/api/src/operations/checkout.ts",
+      "router": "checkout",
+      "method": "GET",
+      "path": "/sales"
+    },
+    {
+      "file": "apps/api/src/operations/checkout.ts",
+      "router": "checkout",
+      "method": "GET",
+      "path": "/sales/:id"
+    },
+    {
+      "file": "apps/api/src/operations/checkout.ts",
+      "router": "checkout",
+      "method": "GET",
+      "path": "/sales/:id/receipt-emails"
+    },
+    {
+      "file": "apps/api/src/operations/checkout.ts",
+      "router": "checkout",
+      "method": "POST",
+      "path": "/sales/:id/receipt-emails"
+    },
+    {
+      "file": "apps/api/src/operations/checkout.ts",
+      "router": "checkout",
+      "method": "POST",
+      "path": "/sales"
+    },
+    {
+      "file": "apps/api/src/operations/checkout.ts",
+      "router": "checkout",
+      "method": "POST",
+      "path": "/sales/returns"
+    },
+    {
+      "file": "apps/api/src/operations/credit.ts",
+      "router": "credit",
+      "method": "GET",
+      "path": "/credit"
+    },
+    {
+      "file": "apps/api/src/operations/credit.ts",
+      "router": "credit",
+      "method": "GET",
+      "path": "/credit/customers"
+    },
+    {
+      "file": "apps/api/src/operations/credit.ts",
+      "router": "credit",
+      "method": "POST",
+      "path": "/credit/customers"
+    },
+    {
+      "file": "apps/api/src/operations/credit.ts",
+      "router": "credit",
+      "method": "POST",
+      "path": "/credit/terms"
+    },
+    {
+      "file": "apps/api/src/operations/credit.ts",
+      "router": "credit",
+      "method": "GET",
+      "path": "/credit/statement/:customerId"
+    },
+    {
+      "file": "apps/api/src/operations/credit.ts",
+      "router": "credit",
+      "method": "POST",
+      "path": "/credit/payments"
+    },
+    {
+      "file": "apps/api/src/operations/crm-extensions.ts",
+      "router": "crmExtensions",
+      "method": "GET",
+      "path": "/crm/quotes"
+    },
+    {
+      "file": "apps/api/src/operations/crm-extensions.ts",
+      "router": "crmExtensions",
+      "method": "POST",
+      "path": "/crm/quotes"
+    },
+    {
+      "file": "apps/api/src/operations/crm-extensions.ts",
+      "router": "crmExtensions",
+      "method": "POST",
+      "path": "/crm/quotes/:id/action"
+    },
+    {
+      "file": "apps/api/src/operations/crm-extensions.ts",
+      "router": "sharedQuotes",
+      "method": "GET",
+      "path": "/:token"
+    },
+    {
+      "file": "apps/api/src/operations/crm-extensions.ts",
+      "router": "crmExtensions",
+      "method": "GET",
+      "path": "/crm/contacts/:id/profile"
+    },
+    {
+      "file": "apps/api/src/operations/crm-extensions.ts",
+      "router": "crmExtensions",
+      "method": "GET",
+      "path": "/crm/activities"
+    },
+    {
+      "file": "apps/api/src/operations/crm-extensions.ts",
+      "router": "crmExtensions",
+      "method": "POST",
+      "path": "/crm/contacts/:id/activities"
+    },
+    {
+      "file": "apps/api/src/operations/crm-extensions.ts",
+      "router": "crmExtensions",
+      "method": "POST",
+      "path": "/crm/activities/:id/complete"
+    },
+    {
+      "file": "apps/api/src/operations/crm.ts",
+      "router": "crm",
+      "method": "GET",
+      "path": "/crm/customers"
+    },
+    {
+      "file": "apps/api/src/operations/crm.ts",
+      "router": "crm",
+      "method": "POST",
+      "path": "/crm/customers"
+    },
+    {
+      "file": "apps/api/src/operations/crm.ts",
+      "router": "crm",
+      "method": "GET",
+      "path": "/crm/opportunities"
+    },
+    {
+      "file": "apps/api/src/operations/crm.ts",
+      "router": "crm",
+      "method": "POST",
+      "path": "/crm/opportunities"
+    },
+    {
+      "file": "apps/api/src/operations/crm.ts",
+      "router": "crm",
+      "method": "POST",
+      "path": "/crm/opportunities/stage"
+    },
+    {
+      "file": "apps/api/src/operations/events.ts",
+      "router": "events",
+      "method": "GET",
+      "path": "/activity"
+    },
+    {
+      "file": "apps/api/src/operations/events.ts",
+      "router": "events",
+      "method": "POST",
+      "path": "/activity/:id/read"
+    },
+    {
+      "file": "apps/api/src/operations/expenses.ts",
+      "router": "expenses",
+      "method": "GET",
+      "path": "/expenses"
+    },
+    {
+      "file": "apps/api/src/operations/expenses.ts",
+      "router": "expenses",
+      "method": "POST",
+      "path": "/expenses"
+    },
+    {
+      "file": "apps/api/src/operations/fiscal.ts",
+      "router": "fiscal",
+      "method": "GET",
+      "path": "/integrations/fel/documents"
+    },
+    {
+      "file": "apps/api/src/operations/fiscal.ts",
+      "router": "fiscal",
+      "method": "POST",
+      "path": "/integrations/fel/setup"
+    },
+    {
+      "file": "apps/api/src/operations/fiscal.ts",
+      "router": "fiscal",
+      "method": "POST",
+      "path": "/integrations/fel/setup/:id/verify"
+    },
+    {
+      "file": "apps/api/src/operations/fiscal.ts",
+      "router": "fiscal",
+      "method": "POST",
+      "path": "/integrations/fel/documents"
+    },
+    {
+      "file": "apps/api/src/operations/fiscal.ts",
+      "router": "fiscal",
+      "method": "POST",
+      "path": "/integrations/fel/documents/:id/certify"
+    },
+    {
+      "file": "apps/api/src/operations/fiscal.ts",
+      "router": "fiscal",
+      "method": "GET",
+      "path": "/integrations/fel/documents/:id/artifacts/:format"
+    },
+    {
+      "file": "apps/api/src/operations/integrations.ts",
+      "router": "integrations",
+      "method": "GET",
+      "path": "/integrations"
+    },
+    {
+      "file": "apps/api/src/operations/integrations.ts",
+      "router": "integrations",
+      "method": "POST",
+      "path": "/integrations/fel/check"
+    },
+    {
+      "file": "apps/api/src/operations/integrations.ts",
+      "router": "integrations",
+      "method": "POST",
+      "path": "/integrations/fel/prepare"
+    },
+    {
+      "file": "apps/api/src/operations/integrations.ts",
+      "router": "integrations",
+      "method": "POST",
+      "path": "/integrations/billing/start"
+    },
+    {
+      "file": "apps/api/src/operations/integrations.ts",
+      "router": "integrations",
+      "method": "POST",
+      "path": "/integrations/billing/check"
+    },
+    {
+      "file": "apps/api/src/operations/integrations.ts",
+      "router": "integrations",
+      "method": "POST",
+      "path": "/integrations/billing/subscription"
+    },
+    {
+      "file": "apps/api/src/operations/live-billing.ts",
+      "router": "liveBilling",
+      "method": "GET",
+      "path": "/integrations/billing/live"
+    },
+    {
+      "file": "apps/api/src/operations/live-billing.ts",
+      "router": "liveBilling",
+      "method": "GET",
+      "path": "/integrations/billing/live/payments"
+    },
+    {
+      "file": "apps/api/src/operations/live-billing.ts",
+      "router": "liveBilling",
+      "method": "POST",
+      "path": "/integrations/billing/live/start"
+    },
+    {
+      "file": "apps/api/src/operations/live-billing.ts",
+      "router": "liveBillingWebhook",
+      "method": "POST",
+      "path": "/"
+    },
+    {
+      "file": "apps/api/src/operations/orders.ts",
+      "router": "orders",
+      "method": "GET",
+      "path": "/orders"
+    },
+    {
+      "file": "apps/api/src/operations/orders.ts",
+      "router": "orders",
+      "method": "POST",
+      "path": "/orders"
+    },
+    {
+      "file": "apps/api/src/operations/orders.ts",
+      "router": "orders",
+      "method": "POST",
+      "path": "/orders/:id/state"
+    },
+    {
+      "file": "apps/api/src/operations/purchase.ts",
+      "router": "purchase",
+      "method": "GET",
+      "path": "/suppliers"
+    },
+    {
+      "file": "apps/api/src/operations/purchase.ts",
+      "router": "purchase",
+      "method": "POST",
+      "path": "/suppliers"
+    },
+    {
+      "file": "apps/api/src/operations/purchase.ts",
+      "router": "purchase",
+      "method": "GET",
+      "path": "/purchases"
+    },
+    {
+      "file": "apps/api/src/operations/purchase.ts",
+      "router": "purchase",
+      "method": "POST",
+      "path": "/purchases"
+    },
+    {
+      "file": "apps/api/src/operations/purchase.ts",
+      "router": "purchase",
+      "method": "POST",
+      "path": "/purchases/returns"
+    },
+    {
+      "file": "apps/api/src/operations/recurrente-webhook.ts",
+      "router": "recurrenteWebhook",
+      "method": "POST",
+      "path": "/"
+    },
+    {
+      "file": "apps/api/src/operations/report.ts",
+      "router": "reporting",
+      "method": "GET",
+      "path": "/reports"
+    },
+    {
+      "file": "apps/api/src/operations/saas.ts",
+      "router": "saas",
+      "method": "GET",
+      "path": "/saas/onboarding"
+    },
+    {
+      "file": "apps/api/src/operations/saas.ts",
+      "router": "saas",
+      "method": "POST",
+      "path": "/saas/onboarding"
+    },
+    {
+      "file": "apps/api/src/operations/saas.ts",
+      "router": "saas",
+      "method": "GET",
+      "path": "/saas/subscription"
+    },
+    {
+      "file": "apps/api/src/operations/saas.ts",
+      "router": "saas",
+      "method": "POST",
+      "path": "/saas/requests"
+    },
+    {
+      "file": "apps/api/src/operations/stock.ts",
+      "router": "stock",
+      "method": "GET",
+      "path": "/stock/movements"
+    },
+    {
+      "file": "apps/api/src/operations/stock.ts",
+      "router": "stock",
+      "method": "POST",
+      "path": "/stock/adjustments"
+    },
+    {
+      "file": "apps/api/src/operations/stock.ts",
+      "router": "stock",
+      "method": "POST",
+      "path": "/stock/transfers"
+    },
+    {
+      "file": "apps/api/src/operations/stock.ts",
+      "router": "stock",
+      "method": "GET",
+      "path": "/stock/transfers"
+    },
+    {
+      "file": "apps/api/src/operations/stock.ts",
+      "router": "stock",
+      "method": "POST",
+      "path": "/stock/transfers/receive"
+    },
+    {
+      "file": "apps/api/src/operations/stock.ts",
+      "router": "stock",
+      "method": "POST",
+      "path": "/stock/transfers/cancel"
+    },
+    {
+      "file": "apps/api/src/operations/whatsapp.ts",
+      "router": "callback",
+      "method": "GET",
+      "path": "/"
+    },
+    {
+      "file": "apps/api/src/operations/whatsapp.ts",
+      "router": "callback",
+      "method": "POST",
+      "path": "/"
+    },
+    {
+      "file": "apps/api/src/operations/whatsapp.ts",
+      "router": "whatsapp",
+      "method": "GET",
+      "path": "/communications/whatsapp"
+    },
+    {
+      "file": "apps/api/src/operations/whatsapp.ts",
+      "router": "whatsapp",
+      "method": "POST",
+      "path": "/communications/whatsapp/channels"
+    },
+    {
+      "file": "apps/api/src/operations/whatsapp.ts",
+      "router": "whatsapp",
+      "method": "POST",
+      "path": "/communications/whatsapp/channels/:id/revoke"
+    },
+    {
+      "file": "apps/api/src/operations/whatsapp.ts",
+      "router": "whatsapp",
+      "method": "GET",
+      "path": "/communications/whatsapp/conversations/:id"
+    },
+    {
+      "file": "apps/api/src/operations/whatsapp.ts",
+      "router": "whatsapp",
+      "method": "POST",
+      "path": "/communications/whatsapp/conversations/:id"
+    },
+    {
+      "file": "apps/api/src/operations/whatsapp.ts",
+      "router": "whatsapp",
+      "method": "POST",
+      "path": "/communications/whatsapp/conversations/:id/messages"
+    },
+    {
+      "file": "apps/api/src/platform-console.ts",
+      "router": "platformConsole",
+      "method": "GET",
+      "path": "/access"
+    },
+    {
+      "file": "apps/api/src/platform-console.ts",
+      "router": "platformConsole",
+      "method": "POST",
+      "path": "/overview"
+    },
+    {
+      "file": "apps/api/src/platform-console.ts",
+      "router": "platformConsole",
+      "method": "POST",
+      "path": "/tenants/state"
+    },
+    {
+      "file": "apps/api/src/platform-console.ts",
+      "router": "platformConsole",
+      "method": "POST",
+      "path": "/requests/review"
+    },
+    {
+      "file": "apps/api/src/platform-console.ts",
+      "router": "platformConsole",
+      "method": "POST",
+      "path": "/plans/publish"
+    },
+    {
+      "file": "apps/api/src/platform-console.ts",
+      "router": "platformConsole",
+      "method": "POST",
+      "path": "/flags"
+    },
+    {
+      "file": "apps/api/src/platform-console.ts",
+      "router": "platformConsole",
+      "method": "POST",
+      "path": "/intelligence/quota"
+    },
+    {
+      "file": "apps/api/src/platform-support.ts",
+      "router": "platformSupport",
+      "method": "GET",
+      "path": "/access"
+    },
+    {
+      "file": "apps/api/src/platform-support.ts",
+      "router": "platformSupport",
+      "method": "POST",
+      "path": "/inbox"
+    },
+    {
+      "file": "apps/api/src/platform-support.ts",
+      "router": "platformSupport",
+      "method": "POST",
+      "path": "/triage"
+    }
+  ],
+  "mobile": [
+    "apps/mobile/app/(tabs)/_layout.tsx",
+    "apps/mobile/app/(tabs)/commercial.tsx",
+    "apps/mobile/app/(tabs)/conversations.tsx",
+    "apps/mobile/app/(tabs)/index.tsx",
+    "apps/mobile/app/(tabs)/inventory.tsx",
+    "apps/mobile/app/(tabs)/more.tsx",
+    "apps/mobile/app/_layout.tsx",
+    "apps/mobile/app/sign-in.tsx"
+  ],
+  "components": [
+    "apps/web/components/fuel/closing.tsx",
+    "apps/web/components/fuel/credit.tsx",
+    "apps/web/components/fuel/dispatch-form.tsx",
+    "apps/web/components/fuel/payment-fields.tsx",
+    "apps/web/components/fuel/screen.tsx",
+    "apps/web/components/operations/admin.tsx",
+    "apps/web/components/operations/analytics.tsx",
+    "apps/web/components/operations/arm.tsx",
+    "apps/web/components/operations/assistant.tsx",
+    "apps/web/components/operations/catalog.tsx",
+    "apps/web/components/operations/checkout.tsx",
+    "apps/web/components/operations/credit.tsx",
+    "apps/web/components/operations/crm-profile.tsx",
+    "apps/web/components/operations/crm.tsx",
+    "apps/web/components/operations/expenses.tsx",
+    "apps/web/components/operations/fiscal.tsx",
+    "apps/web/components/operations/kardex.tsx",
+    "apps/web/components/operations/purchases.tsx",
+    "apps/web/components/operations/quotes.tsx",
+    "apps/web/components/operations/saas.tsx",
+    "apps/web/components/operations/shared.tsx",
+    "apps/web/components/operations/summary.tsx",
+    "apps/web/components/operations/whatsapp.tsx",
+    "apps/web/components/ui/action-form.tsx",
+    "apps/web/components/ui/brand.tsx",
+    "apps/web/components/ui/button.tsx",
+    "apps/web/components/ui/module-finder.tsx",
+    "apps/web/components/ui/select.tsx",
+    "apps/web/components/ui/skeleton.tsx"
+  ],
+  "models": [
+    "User",
+    "Session",
+    "Account",
+    "Verification",
+    "Organization",
+    "Membership",
+    "Branch",
+    "Product",
+    "Presentation",
+    "Lot",
+    "StockMovement",
+    "InventoryOperation",
+    "Supplier",
+    "PurchaseReceipt",
+    "PurchaseItem",
+    "CashRegister",
+    "CashShift",
+    "CashMovement",
+    "OperationalExpense",
+    "RetailSale",
+    "SaleLine",
+    "SaleAllocation",
+    "SalePayment",
+    "RetailReturn",
+    "FuelSettings",
+    "FuelPrice",
+    "FuelCustomer",
+    "FuelDispatch",
+    "FuelReceipt",
+    "FuelClosing",
+    "FuelPayment",
+    "WorkspaceProfile",
+    "WorkspaceInvitation",
+    "SupportRequest",
+    "PurchaseOrder",
+    "PurchaseOrderLine",
+    "BillingAttempt",
+    "FiscalConnection",
+    "FiscalPreparation",
+    "StockTransfer",
+    "WorkspaceEvent",
+    "WorkspaceEventRead",
+    "BillingEvent",
+    "ReceiptEmail",
+    "Customer",
+    "CreditObligation",
+    "CreditPayment",
+    "CreditApplication",
+    "Opportunity",
+    "TwoFactor",
+    "PlatformSupportAttempt",
+    "PlatformSupportAudit",
+    "LiveSubscription",
+    "LiveBillingEvent",
+    "OrganizationCapability",
+    "MembershipBranch",
+    "MeasureUnit",
+    "ProductUnitConversion",
+    "ProductVariant",
+    "SerializedItem",
+    "AnalyticsDashboard",
+    "AnalyticsAiConfig",
+    "AnalyticsAiRun",
+    "WorkspaceOnboarding",
+    "SaasPlanVersion",
+    "SaasSubscriptionHistory",
+    "SaasRequest",
+    "PlatformOperator",
+    "PlatformTenantState",
+    "SaasDemoLead",
+    "SaasDemoRate",
+    "AnalyticsSchedule",
+    "AnalyticsExecution",
+    "PlatformFeatureFlag",
+    "FiscalSetup",
+    "FiscalDocument",
+    "BillingPayment",
+    "CrmQuote",
+    "CrmActivity",
+    "MessageChannel",
+    "MessageConversation",
+    "ConversationMessage",
+    "WhatsAppDelivery",
+    "CrmQuoteEvent",
+    "CrmQuoteAccess",
+    "ArmAgent",
+    "ArmVersion",
+    "ArmRun"
+  ],
+  "enums": [
+    "Role",
+    "StockKind",
+    "RegisterKind",
+    "CashKind",
+    "ExpenseMethod",
+    "SaleMethod",
+    "FuelType",
+    "FuelSaleType",
+    "PurchaseOrderStatus",
+    "CreditSource",
+    "CreditStatus",
+    "OpportunityStage",
+    "SerializedStatus"
+  ],
+  "migrations": [
+    "packages/database/prisma/migrations/202612060001_foundation/migration.sql",
+    "packages/database/prisma/migrations/202612060002_tenant_policies/migration.sql",
+    "packages/database/prisma/migrations/202612060003_fuel/migration.sql",
+    "packages/database/prisma/migrations/202612070001_operations/migration.sql",
+    "packages/database/prisma/migrations/202612070002_workspace/migration.sql",
+    "packages/database/prisma/migrations/202612070003_order_returns/migration.sql",
+    "packages/database/prisma/migrations/202612070004_integrations/migration.sql",
+    "packages/database/prisma/migrations/202612070005_transfer_inbox/migration.sql",
+    "packages/database/prisma/migrations/202612070006_cashier_role/migration.sql",
+    "packages/database/prisma/migrations/202612070007_cashier_billing_events/migration.sql",
+    "packages/database/prisma/migrations/202612070008_cashier_requests/migration.sql",
+    "packages/database/prisma/migrations/202612070009_fuel_receipts/migration.sql",
+    "packages/database/prisma/migrations/202612070010_fuel_closing_receipt_mail/migration.sql",
+    "packages/database/prisma/migrations/202612070011_subscription_status/migration.sql",
+    "packages/database/prisma/migrations/202612070012_crm_core/migration.sql",
+    "packages/database/prisma/migrations/202612070013_registers_and_station_cash/migration.sql",
+    "packages/database/prisma/migrations/202612070014_live_billing_support/migration.sql",
+    "packages/database/prisma/migrations/202612070015_support_triage/migration.sql",
+    "packages/database/prisma/migrations/202612070016_core_foundation/migration.sql",
+    "packages/database/prisma/migrations/202612070017_catalog_foundation/migration.sql",
+    "packages/database/prisma/migrations/202612070018_activity_scope/migration.sql",
+    "packages/database/prisma/migrations/202612070019_event_actor_trigger/migration.sql",
+    "packages/database/prisma/migrations/202612080001_shared_credit_ledger/migration.sql",
+    "packages/database/prisma/migrations/202612080002_credit_utilization/migration.sql",
+    "packages/database/prisma/migrations/202612080003_operational_expenses/migration.sql",
+    "packages/database/prisma/migrations/202612080004_serialized_inventory/migration.sql",
+    "packages/database/prisma/migrations/202612080005_serialized_transfers/migration.sql",
+    "packages/database/prisma/migrations/202612080006_product_variants/migration.sql",
+    "packages/database/prisma/migrations/202612080007_variant_stock_keys/migration.sql",
+    "packages/database/prisma/migrations/202612120001_analytics/migration.sql",
+    "packages/database/prisma/migrations/202612120002_saas_console/migration.sql",
+    "packages/database/prisma/migrations/202612120003_console_inbox/migration.sql",
+    "packages/database/prisma/migrations/202612120004_analytics_schedules/migration.sql",
+    "packages/database/prisma/migrations/202612120005_platform_controls/migration.sql",
+    "packages/database/prisma/migrations/202612120006_workspace_brand/migration.sql",
+    "packages/database/prisma/migrations/202612120007_analytics_indexes/migration.sql",
+    "packages/database/prisma/migrations/202612120008_analytics_rollups/migration.sql",
+    "packages/database/prisma/migrations/202612120009_analytics_search_path/migration.sql",
+    "packages/database/prisma/migrations/202612120010_analytics_query_plans/migration.sql",
+    "packages/database/prisma/migrations/202612120011_sales_cost_projection/migration.sql",
+    "packages/database/prisma/migrations/202612120012_fel_crm_whatsapp/migration.sql",
+    "packages/database/prisma/migrations/202612120013_whatsapp_status_and_optout/migration.sql",
+    "packages/database/prisma/migrations/202612120014_commercial_audit/migration.sql",
+    "packages/database/prisma/migrations/202612120015_quote_dates_and_opportunity/migration.sql",
+    "packages/database/prisma/migrations/202612130001_arm_runtime/migration.sql",
+    "packages/database/prisma/migrations/202612130002_cashier_credit_event/migration.sql",
+    "packages/database/prisma/migrations/202612130003_cashier_credit_request/migration.sql"
+  ]
+}

@@ -2,6 +2,10 @@
 
 Aplicación web responsiva de gestión comercial para farmacias, comercios y gasolineras. La [documentación de entrega](docs/estado-entrega.md) reúne las funciones, los flujos de prueba, la arquitectura y el alcance pendiente.
 
+## Centro de Ayuda
+
+La aplicación incluye una biblioteca de procedimientos y manuales descargables en `/ayuda`. Los documentos técnicos y la cobertura de validación se mantienen en el repositorio. [Mantenimiento de la ayuda](docs/ayuda/README.md) · [Matriz de cobertura](docs/ayuda/matriz.csv) · [Informe de entrega](docs/ayuda/entrega.md)
+
 ## Desarrollo local
 
 Requiere Node.js 24, pnpm 11 y Docker con Compose.

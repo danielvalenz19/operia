@@ -96,6 +96,7 @@ function Account({ onSuccess }: { onSuccess: () => Promise<void> }) {
           {register ? "Ya tengo una cuenta" : "Creá una cuenta"}
         </button>
         {!register && <a className="text-button account-help" href="/recuperar">Olvidé mi contraseña</a>}
+        <a className="text-button account-help" href="/ayuda">Centro de Ayuda</a>
       </section>
     </main>
   );
@@ -474,6 +475,7 @@ export default function Home() {
             </div>
           )}
           <div className="account-bar">
+            <a className="icon-control" href="/ayuda" aria-label="Centro de Ayuda" title="Centro de Ayuda"><CircleHelp size={18} aria-hidden /></a>
             <span className="account-initial" aria-hidden>{Array.from(viewer.name.trim())[0]?.toLocaleUpperCase("es-GT")}</span>
             <span className="account-name">{viewer.name}</span>
             <button className="icon-control account-exit" type="button" onClick={signOut} title="Cerrar sesión" aria-label="Cerrar sesión"><LogOut size={17} aria-hidden /></button>

@@ -1,0 +1,79 @@
+{
+  "e2e/identity": [
+    "crear-cuenta",
+    "ingresar",
+    "recuperar",
+    "invitar",
+    "aceptar-invitacion"
+  ],
+  "e2e/inventory": [
+    "crear-empresa",
+    "registrar-entrada",
+    "consultar-lotes"
+  ],
+  "e2e/operations": [
+    "importar-catalogo",
+    "crear-producto",
+    "recibir-compra",
+    "agregar-proveedor",
+    "abrir-caja",
+    "agregar-caja",
+    "vender-contado",
+    "emitir-ticket",
+    "enviar-ticket",
+    "devolver-venta",
+    "cerrar-caja"
+  ],
+  "e2e/commercial": [
+    "crear-contacto",
+    "actividad-crm",
+    "crear-oportunidad",
+    "crear-cotizacion",
+    "emitir-cotizacion",
+    "aceptar-cotizacion",
+    "convertir-cotizacion",
+    "compartir-cotizacion"
+  ],
+  "e2e/fuel": [
+    "activar-fuel",
+    "agregar-estacion",
+    "precio-fuel",
+    "entrada-fuel",
+    "despachar-fuel",
+    "caja-estacion",
+    "conciliar-fuel",
+    "cliente-fuel",
+    "abono-fuel"
+  ],
+  "e2e/arm": [
+    "publicar-arm",
+    "probar-arm",
+    "pausar-arm"
+  ],
+  "e2e/saas": [
+    "solicitar-demo",
+    "preparar-empresa",
+    "suscripcion"
+  ],
+  "api/core": [
+    "acceso-sucursal",
+    "capacidades",
+    "roles"
+  ],
+  "api/operations": [
+    "kardex",
+    "ajustar-conteo",
+    "despachar-traslado",
+    "recibir-traslado",
+    "vender-credito",
+    "registrar-abono"
+  ],
+  "api/commercial con proveedores simulados": [
+    "configurar-fel",
+    "crear-fel",
+    "atender-whatsapp"
+  ],
+  "api/arm": [
+    "supervisar-arm"
+  ]
+}
