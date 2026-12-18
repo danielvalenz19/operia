@@ -19,8 +19,7 @@ platformSupport.get("/access", (_req, res) => {
   res.json({ enrolled: !!res.locals.twoFactorEnabled });
 });
 
-async function verifySupport(req: Request, res: Response, code: unknown) {
-  const actor = operator(res);
+export async function verifyPlatformCode(req: Request, res: Response, actor: string, code: unknown) {
   if (!res.locals.twoFactorEnabled) throw new ApiError(403, "Configurá la autenticación de dos pasos.");
   if (typeof code !== "string" || !/^\d{6}$/.test(code)) throw new ApiError(400, "Ingresá seis dígitos.");
   const [attempt] = await db.$queryRaw<{ allowed: boolean }[]>`SELECT operia_support_attempt(${actor}) AS allowed`;
@@ -34,7 +33,7 @@ async function verifySupport(req: Request, res: Response, code: unknown) {
 }
 
 platformSupport.post("/inbox", async (req, res) => {
-  const actor = await verifySupport(req, res, req.body?.code);
+  const actor = await verifyPlatformCode(req, res, operator(res), req.body?.code);
   const records = await db.$queryRaw`SELECT * FROM operia_support_inbox(${actor})`;
   res.json({ records });
 });
@@ -43,7 +42,7 @@ platformSupport.post("/triage", async (req, res) => {
   const input = triageInput.safeParse(req.body);
   if (!input.success) throw new ApiError(400, "Revisá la solicitud, el estado y el código.");
   const { code, organizationId, ticketId, expected, next } = input.data;
-  const actor = await verifySupport(req, res, code);
+  const actor = await verifyPlatformCode(req, res, operator(res), code);
   const [result] = await db.$queryRaw<{ updated: boolean }[]>`
     SELECT operia_triage_ticket(${actor}, ${organizationId}::uuid, ${ticketId}::uuid, ${expected}, ${next}) AS updated
   `;

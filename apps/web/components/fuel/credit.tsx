@@ -1,5 +1,7 @@
 "use client";
 
+import { Skeleton } from "../ui/skeleton";
+
 import { useEffect, useId, useRef, useState } from "react";
 import { fuelCustomerInput, fuelLabels, fuelPaymentInput, fuelPaymentLabels, scaledInput, type FuelCustomer, type FuelDispatch, type FuelOverview, type FuelStatement } from "@operia/contracts";
 import { message, request } from "../../lib/api";
@@ -89,7 +91,7 @@ function StatementDialog({ customer, base, today, onChange }: {
         </div>
         {feedback && <p className="notice" role="status">{feedback}</p>}
         {error ? <div className="fuel-empty"><p role="alert" className="form-error">{error}</p><Button variant="secondary" onClick={() => refresh((value) => value + 1)}>Reintentar</Button></div>
-          : !result ? <p className="fuel-empty muted" role="status">Cargando despachos…</p>
+          : !result ? <Skeleton kind="table" label="Cargando despachos…" />
           : !result.dispatches.length ? <p className="fuel-empty muted">Este cliente aún no tiene despachos a crédito.</p>
           : <ul className="fuel-list statement-list">{result.dispatches.map((dispatch) => <li key={dispatch.id}>
             <div>

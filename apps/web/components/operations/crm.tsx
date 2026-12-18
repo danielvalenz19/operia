@@ -1,5 +1,6 @@
 "use client";
 
+import { CrmProfile } from "./crm-profile";
 import { useState } from "react";
 import { opportunityLabels, opportunityStages, type Customer, type Opportunity, type Workspace } from "@operia/contracts";
 import { request } from "../../lib/api";
@@ -15,6 +16,8 @@ export function CrmScreen({ space }: { space: Workspace }) {
   const [search, setSearch] = useState("");
   const [contactPage, setContactPage] = useState(1);
   const [opportunityPage, setOpportunityPage] = useState(1);
+  const [contactId, setContactId] = useState("");
+  const [kanban, setKanban] = useState(false);
   const [notice, setNotice] = useState("");
   const contacts = useRequest<Page<Customer>>(`${base}/customers?${new URLSearchParams({ q: query, page: String(contactPage) })}`);
   const opportunities = useRequest<Page<Opportunity>>(`${base}/opportunities?page=${opportunityPage}`);
@@ -44,6 +47,7 @@ export function CrmScreen({ space }: { space: Workspace }) {
         <LoadState active={!!contacts.data} error={contacts.error} retry={contacts.refresh}>
           {contacts.data && (contacts.data.records.length ? <ul className="ops-records">{contacts.data.records.map((contact) => <li className="ops-record" key={contact.id}>
             <div className="ops-record-main"><strong>{contact.name}</strong>{contact.email && <small>{contact.email}</small>}{contact.phone && <small>{contact.phone}</small>}</div>
+            <Button variant="secondary" onClick={() => setContactId(contact.id)}>Ver perfil</Button>
             <ActionForm label="Crear oportunidad" secondary onSaved={() => {
               setNotice("Oportunidad registrada."); setOpportunityPage(1); opportunities.refresh();
             }} onSave={(form, id) => request(`${base}/opportunities`, { id, customerId: contact.id, title: form.get("title") })}
@@ -53,9 +57,19 @@ export function CrmScreen({ space }: { space: Workspace }) {
         </LoadState>
       </section>
       <section className="surface ops-panel" aria-labelledby="crm-opps-title">
-        <h2 id="crm-opps-title">Oportunidades</h2>
+        <div className="fuel-panel-heading"><h2 id="crm-opps-title">Oportunidades</h2>
+          <Button variant="secondary" aria-pressed={kanban} onClick={() => setKanban(!kanban)}>{kanban ? "Ver lista" : "Ver tablero"}</Button></div>
         <LoadState active={!!opportunities.data} error={opportunities.error} retry={opportunities.refresh}>
-          {opportunities.data && (opportunities.data.records.length ? <ul className="ops-records">{opportunities.data.records.map((opportunity) => <li className="ops-record" key={opportunity.id}>
+          {kanban && opportunities.data && <div className="crm-kanban">{opportunityStages.map((stage) =>
+            <section key={stage}><h3>{opportunityLabels[stage]}</h3>
+              {opportunities.data!.records.filter((item) => item.stage === stage).map((item) => <div key={item.id} className="crm-card">
+                <strong>{item.title}</strong><small>{item.customer.name}</small>
+                <ActionForm label="Cambiar etapa" secondary onSaved={opportunities.refresh} onConflict={opportunities.refresh}
+                  onSave={(form, id) => request(`${base}/opportunities/stage`, { id, opportunityId: item.id, stage: form.get("stage"), version: item.version })}
+                  form={<label>Etapa<select className="op-input" name="stage" defaultValue={item.stage}>
+                    {opportunityStages.map((target) => <option key={target} value={target}>{opportunityLabels[target]}</option>)}
+                  </select></label>} /></div>)}</section>)}</div>}
+          {!kanban && opportunities.data && (opportunities.data.records.length ? <ul className="ops-records">{opportunities.data.records.map((opportunity) => <li className="ops-record" key={opportunity.id}>
             <div className="ops-record-main"><strong>{opportunity.title}</strong><small>{opportunity.customer.name} · {opportunityLabels[opportunity.stage]}</small></div>
             <ActionForm label="Cambiar etapa" secondary onSaved={() => {
               setNotice("Etapa actualizada."); opportunities.refresh();
@@ -69,5 +83,6 @@ export function CrmScreen({ space }: { space: Workspace }) {
         </LoadState>
       </section>
     </div>
+    {contactId && <CrmProfile space={space} id={contactId} close={() => setContactId("")} />}
   </>;
 }

@@ -14,9 +14,9 @@ const smtp = nodemailer.createTransport({
 });
 
 export function sendOperiaMail(to: string, subject: string, text: string) {
-  return smtp.sendMail({ from: process.env.OPERIA_MAIL_FROM ?? "Operia <cuentas@operia.test>", to, subject, text });
+  return smtp.sendMail({ from: process.env.OPERIA_MAIL_FROM ?? "Cuadrevo <cuentas@operia.test>", to, subject, text });
 }
 
 export function queueOperiaMail(to: string, subject: string, text: string) {
-  void sendOperiaMail(to, subject, text).catch(() => console.error("No se pudo entregar un correo de Operia."));
+  void sendOperiaMail(to, subject, text).catch(() => console.error("No se pudo entregar un correo de Cuadrevo."));
 }

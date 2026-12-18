@@ -5,6 +5,9 @@ export const opportunityLabels = { NEW: "Nueva", FOLLOW_UP: "En seguimiento", CL
 export const customerInput = z.object({
   id: z.uuid(),
   name: z.string().trim().min(2).max(120),
+  kind: z.enum(["PERSON", "COMPANY"]).optional(),
+  legalName: z.string().trim().max(140).nullable().transform((value) => value || null).optional(),
+  taxId: z.string().trim().max(22).nullable().transform((value) => value || null).optional(),
   email: z.string().trim().max(254).pipe(z.email().or(z.literal(""))).transform((email) => email.toLowerCase() || null),
   phone: z.string().trim()
     .transform((phone) => phone.replace(/[\s()-]/g, ""))
@@ -24,7 +27,7 @@ export const crmQuery = z.object({
   page: z.coerce.number().int().min(1).max(10000).default(1),
 });
 
-export type Customer = { id: string; name: string; email: string | null; phone: string | null };
+export type Customer = { id: string; name: string; email: string | null; phone: string | null; kind: "PERSON" | "COMPANY"; legalName: string | null; taxId: string | null };
 export type Opportunity = {
   id: string; title: string; stage: (typeof opportunityStages)[number]; version: number;
   updatedAt: string; customer: Pick<Customer, "id" | "name">;

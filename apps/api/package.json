@@ -9,9 +9,10 @@
     "start": "tsx src/server.ts"
   },
   "dependencies": {
+    "@better-auth/expo": "1.7.30",
     "@operia/contracts": "workspace:*",
     "@operia/database": "workspace:*",
-    "better-auth": "^1.7.0",
+    "better-auth": "^1.7.30",
     "express": "^5.0.0",
     "nodemailer": "^10.6.3",
     "svix": "^2.11.2"

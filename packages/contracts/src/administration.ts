@@ -1,11 +1,12 @@
 import { z } from "zod";
+import { industries } from "./core";
 
 const optional = (limit: number) => z.string().trim().max(limit).nullish().transform((value) => value || null);
 
 export const profileInput = z.object({
   legalName: optional(140),
   taxId: optional(24),
-  sector: z.enum(["PHARMACY", "FUEL", "RETAIL"]),
+  sector: z.enum([...industries, "RETAIL"]),
   certifier: z.enum(["INFILE", "DIGIFACT"]).nullish().transform((value) => value ?? null),
   requestedPlan: z.enum(["COMMERCIAL", "CONNECT", "INTELLIGENCE"]),
 });
@@ -33,7 +34,8 @@ export type SupportRequest = z.output<typeof supportInput> & { status: SupportSt
 export type Report = {
   from: string; to: string; branchName: string; sales: number; soldCents: number; returnedCents: number;
   netCents: number; cashSalesCents: number; electronicCents: number; stockUnits: number; stockLow: number;
-  expiringLots: number; expiredLots: number; purchaseCents: number; costCents: number; uncostedUnits: number;
+  creditSalesCents: number; collectionsCents: number; expensesCents: number; cashExpensesCents: number; nonCashExpensesCents: number;
+  grossMarginCents: number | null; expiringLots: number; expiredLots: number; purchaseCents: number; costCents: number; uncostedUnits: number;
 };
 
 export const fiscalPrepareInput = z.object({
@@ -62,6 +64,10 @@ export function reportRows(data: Report): [string, string | number][] {
     ["Ventas confirmadas", data.sales], ["Importe de ventas (Q)", data.soldCents / 100],
     ["Devoluciones (Q)", data.returnedCents / 100], ["Ventas netas (Q)", data.netCents / 100],
     ["Efectivo en ventas (Q)", data.cashSalesCents / 100], ["Pagos electrónicos (Q)", data.electronicCents / 100],
+    ["Ventas a crédito (Q)", data.creditSalesCents / 100], ["Abonos recibidos (Q)", data.collectionsCents / 100],
+    ["Gastos registrados (Q)", data.expensesCents / 100], ["Gastos en efectivo (Q)", data.cashExpensesCents / 100],
+    ["Gastos no pagados en efectivo (Q)", data.nonCashExpensesCents / 100],
+    ["Margen bruto (Q)", data.grossMarginCents === null ? "Incompleto por costos faltantes" : data.grossMarginCents / 100],
     ["Recepciones (Q)", data.purchaseCents / 100], ["Costo registrado de ventas (Q)", data.costCents / 100],
     ["Unidades sin costo", data.uncostedUnits], ["Unidades vendibles al consultar", data.stockUnits],
     ["Productos bajo mínimo al consultar", data.stockLow], ["Lotes por vencer al consultar", data.expiringLots],

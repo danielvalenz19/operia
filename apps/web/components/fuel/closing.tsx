@@ -1,5 +1,7 @@
 "use client";
 
+import { Skeleton } from "../ui/skeleton";
+
 import { useState } from "react";
 import { closingDifferences, fuelClosingInput, fuelLabels, fuelReadingGroups, scaledInput, type FuelClosing, type FuelMovements, type FuelReading } from "@operia/contracts";
 import { request } from "../../lib/api";
@@ -139,7 +141,7 @@ function ClosingHistory({ endpoint }: { endpoint: string }) {
   return <details className="fuel-history" onToggle={(event) => setOpen(event.currentTarget.open)}>
     <summary>Historial de lecturas</summary>
     {history.error && <p className="form-error" role="alert">{history.error}</p>}
-    {!history.data && !history.error && <p role="status">Consultando revisiones…</p>}
+    {!history.data && !history.error && <Skeleton kind="list" label="Consultando revisiones…" />}
     {history.data && <>
       <ul>{history.data.records.map((record) => <li key={record.id}>
         <div><strong>Revisión {record.revision}</strong><small>{localDateTime(record.createdAt)}</small>

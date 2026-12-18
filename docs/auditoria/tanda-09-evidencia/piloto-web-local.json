@@ -1,0 +1,129 @@
+{
+  "web": {
+    "at": "2026-12-13T18:20:38.747Z",
+    "framework": "Compose aislado con Nginx, TLS de QA y Mailpit STARTTLS",
+    "verified": [
+      "HTTPS",
+      "lista de participantes",
+      "cookie segura",
+      "correo verificado",
+      "invitación",
+      "origen",
+      "aislamiento",
+      "proveedores detenidos",
+      "catálogo",
+      "caja",
+      "venta",
+      "crédito",
+      "abono",
+      "arqueo",
+      "comprobante interno"
+    ],
+    "products": 64,
+    "reads": 48,
+    "concurrency": 12,
+    "p95Ms": 69
+  },
+  "backup": {
+    "encryptedBytes": 500237,
+    "isolatedRecovery": true,
+    "reconciledFixtures": true,
+    "tamperedRejected": true
+  },
+  "monitor": {
+    "healthy": {
+      "at": "2026-12-13T18:20:45.644Z",
+      "ok": true,
+      "checks": [
+        {
+          "name": "liveness",
+          "ok": true,
+          "status": 200,
+          "ms": 24
+        },
+        {
+          "name": "readiness",
+          "ok": true,
+          "status": 200,
+          "ms": 10
+        },
+        {
+          "name": "backupFreshness",
+          "ok": true,
+          "ageMinutes": 0
+        }
+      ]
+    },
+    "stale": {
+      "at": "2026-12-13T18:20:45.711Z",
+      "ok": false,
+      "checks": [
+        {
+          "name": "liveness",
+          "ok": true,
+          "status": 200,
+          "ms": 22
+        },
+        {
+          "name": "readiness",
+          "ok": true,
+          "status": 200,
+          "ms": 9
+        },
+        {
+          "name": "backupFreshness",
+          "ok": false,
+          "ageMinutes": 14175021,
+          "reason": "STALE"
+        }
+      ]
+    },
+    "outage": {
+      "at": "2026-12-13T18:20:46.257Z",
+      "ok": false,
+      "checks": [
+        {
+          "name": "liveness",
+          "ok": true,
+          "status": 200,
+          "ms": 32
+        },
+        {
+          "name": "readiness",
+          "ok": false,
+          "status": 503,
+          "ms": 214
+        },
+        {
+          "name": "backupFreshness",
+          "ok": true,
+          "ageMinutes": 0
+        }
+      ]
+    },
+    "recovered": {
+      "at": "2026-12-13T18:20:49.011Z",
+      "ok": true,
+      "checks": [
+        {
+          "name": "liveness",
+          "ok": true,
+          "status": 200,
+          "ms": 25
+        },
+        {
+          "name": "readiness",
+          "ok": true,
+          "status": 200,
+          "ms": 10
+        },
+        {
+          "name": "backupFreshness",
+          "ok": true,
+          "ageMinutes": 0
+        }
+      ]
+    },
+    "apiStayedRunning": true
+  }
+}

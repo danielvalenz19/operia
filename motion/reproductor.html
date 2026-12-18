@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="es-GT">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cuadrevo · Lanzamiento</title>
+<style>
+@font-face{font-family:Poppins;src:url(Poppins-Regular.ttf)}
+@font-face{font-family:Poppins;src:url(Poppins-SemiBold.ttf);font-weight:600}
+*{box-sizing:border-box}
+body{margin:0;background:#fff9f4;color:#2c221d;font:15px/1.55 Poppins,system-ui,sans-serif}
+body>div{max-width:1500px;margin:auto;padding:0 clamp(16px,4vw,70px)}
+header,footer,button{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header{padding:26px 0;border-bottom:1px solid #eaded6;color:#685c54}
+h1{font-size:clamp(24px,3vw,46px);line-height:1.18;letter-spacing:-.045em;margin:34px 0 26px}
+main{display:grid;grid-template-columns:minmax(0,1fr) 315px;gap:32px;align-items:start}
+video{display:block;border-radius:16px;aspect-ratio:16/9;width:100%;background:#241f1c;object-fit:contain}
+nav{border-top:1px solid #dacdc3}
+button{background:none;width:100%;color:inherit;font:inherit;cursor:pointer;text-align:left;padding:17px 8px;border:0;border-bottom:1px solid #dacdc3}
+b{font-weight:600}
+small{display:block;color:#685c54;font-size:13px}
+button>span:last-child{font-variant-numeric:tabular-nums;font-size:14px;color:#685c54}
+button:hover{background:#fff0e3}
+button[aria-pressed=true]{color:#a0360b;background:#ffe8d7;box-shadow:inset 3px 0 #b63d0d;padding-left:16px}
+a{color:#a0360b;text-underline-offset:4px}
+:focus-visible{outline:3px solid #b63d0d;outline-offset:3px}
+footer{padding:18px 0 24px;flex-wrap:wrap}
+@media(max-width:920px){main{grid-template-columns:1fr;gap:0}nav{margin-bottom:30px}
+video.vertical{aspect-ratio:9/16;max-height:65vh}
+header{font-size:13px;padding:18px 0}header img{width:132px}
+h1{margin:24px 0 18px}button{padding-block:12px}}
+</style>
+<div>
+<header><img src="cuadrevo-principal.svg" width="167" alt="Cuadrevo"><span>Lanzamiento</span></header>
+<h1>Diferentes negocios. Una sola plataforma.</h1>
+<main>
+<section>
+<video controls playsinline preload="metadata" poster="Cuadrevo-Preview.jpg" aria-label="Video principal" src="Cuadrevo-70s.mp4"></video>
+<footer><small aria-live="polite" id="details">1920 × 1080 · 30 fps · Estéreo</small><a href="Cuadrevo-70s.mp4" download>Descargar MP4 ↓</a></footer>
+</section>
+<nav aria-label="Versiones">
+<button data-id="70s" aria-pressed="true"><span><b>Video principal</b><small>Presentación del producto</small></span><span>1:10</span></button>
+<button data-id="30s"><span><b>Comercial</b><small>Horizontal</small></span><span>0:30</span></button>
+<button data-id="Reels-30s"><span><b>Reels y TikTok</b><small>Vertical</small></span><span>0:30</span></button>
+<button data-id="15s"><span><b>Anuncio corto</b><small>Horizontal</small></span><span>0:15</span></button>
+<button data-id="Logo"><span><b>Logotipo animado</b><small>Fondo oscuro</small></span><span>0:05</span></button>
+<button data-id="Web-70s"><span><b>Sitio web</b><small>Sin audio</small></span><span>1:10</span></button>
+</nav>
+</main>
+</div>
+<script>
+const video=document.querySelector('video'), buttons=[...document.querySelectorAll('button')];
+for(const button of buttons){
+ button.setAttribute('aria-pressed',String(button===buttons[0]));
+ button.onclick=()=>{
+   for(const option of buttons)option.setAttribute('aria-pressed',String(button===option));
+   const id=button.dataset.id, vertical=id==='Reels-30s', src='Cuadrevo-'+id+'.mp4';
+   video.classList.toggle('vertical',vertical);
+   video.removeAttribute('poster');
+   video.setAttribute('aria-label',button.querySelector('b').textContent);
+   video.src=src;
+   document.querySelector('a').href=src;
+   document.querySelector('#details').textContent=(vertical?'1080 × 1920':'1920 × 1080')+' · 30 fps · '+(id==='Web-70s'?'Sin audio':'Estéreo');
+   video.play().catch(()=>{});
+ };
+}
+</script>
+</html>

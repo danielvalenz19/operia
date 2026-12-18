@@ -1,7 +1,15 @@
 name: operia-production
+x-operia-logging: &operia-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
 services:
   db:
     image: postgres:17-alpine
+    cpus: ${OPERIA_DB_CPUS:-1.5}
+    mem_limit: ${OPERIA_DB_MEMORY:-2g}
+    logging: *operia-logging
     environment:
       POSTGRES_DB: operia
       POSTGRES_USER: operia_owner
@@ -17,7 +25,7 @@ services:
       retries: 20
     restart: unless-stopped
   migrate:
-    image: operia-api:local
+    image: ${OPERIA_API_IMAGE:-operia-api:local}
     build:
       context: .
       target: api
@@ -28,7 +36,11 @@ services:
       DATABASE_URL: ${MIGRATION_DATABASE_URL:?required}
     command: ["pnpm", "db:migrate"]
   api:
-    image: operia-api:local
+    init: true
+    cpus: ${OPERIA_API_CPUS:-1.5}
+    mem_limit: ${OPERIA_API_MEMORY:-1g}
+    logging: *operia-logging
+    image: ${OPERIA_API_IMAGE:-operia-api:local}
     build:
       context: .
       target: api
@@ -43,10 +55,19 @@ services:
       BETTER_AUTH_URL: ${BETTER_AUTH_URL:?required}
       BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?required}
       OPERIA_REQUIRE_VERIFIED_EMAIL: "true"
+      OPERIA_WEB_PILOT: ${OPERIA_WEB_PILOT:-false}
+      OPERIA_WEB_PILOT_EMAILS: ${OPERIA_WEB_PILOT_EMAILS:-}
       OPERIA_LIVE_BILLING: ${OPERIA_LIVE_BILLING:-false}
       OPERIA_ENFORCE_LIVE_PLANS: ${OPERIA_ENFORCE_LIVE_PLANS:-false}
       OPERIA_RECURRENTE_LIVE_KEY: ${OPERIA_RECURRENTE_LIVE_KEY:-}
       OPERIA_RECURRENTE_LIVE_WEBHOOK_SECRET: ${OPERIA_RECURRENTE_LIVE_WEBHOOK_SECRET:-}
+      OPERIA_PROVIDER_MASTER_KEY: ${OPERIA_PROVIDER_MASTER_KEY:-}
+      OPERIA_META_APP_SECRET: ${OPERIA_META_APP_SECRET:-}
+      OPERIA_META_VERIFY_TOKEN: ${OPERIA_META_VERIFY_TOKEN:-}
+      OPERIA_META_GRAPH_VERSION: ${OPERIA_META_GRAPH_VERSION:-}
+      OPERIA_OPENAI_API_KEY: ${OPERIA_OPENAI_API_KEY:-}
+      OPERIA_OPENAI_MODEL: ${OPERIA_OPENAI_MODEL:-}
+      OPERIA_DISABLE_ARM_WORKER: ${OPERIA_DISABLE_ARM_WORKER:-false}
       OPERIA_SUPPORT_USER_IDS: ${OPERIA_SUPPORT_USER_IDS:-}
       OPERIA_SMTP_HOST: ${OPERIA_SMTP_HOST:?required}
       OPERIA_SMTP_PORT: ${OPERIA_SMTP_PORT:-587}
@@ -54,16 +75,33 @@ services:
       OPERIA_SMTP_USER: ${OPERIA_SMTP_USER:?required}
       OPERIA_SMTP_PASSWORD: ${OPERIA_SMTP_PASSWORD:?required}
       OPERIA_MAIL_FROM: ${OPERIA_MAIL_FROM:?required}
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4000/api/v1/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 4
+      start_period: 30s
     restart: unless-stopped
   web:
-    image: operia-web:local
+    init: true
+    cpus: ${OPERIA_WEB_CPUS:-1.0}
+    mem_limit: ${OPERIA_WEB_MEMORY:-1g}
+    logging: *operia-logging
+    image: ${OPERIA_WEB_IMAGE:-operia-web:local}
     build:
       context: .
       target: web
     depends_on:
-      - api
+      api:
+        condition: service_healthy
     ports:
-      - "127.0.0.1:3000:3000"
+      - "127.0.0.1:${OPERIA_WEB_PORT:-3000}:3000"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/v1/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 4
+      start_period: 20s
     restart: unless-stopped
 volumes:
   database:

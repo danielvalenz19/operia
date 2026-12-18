@@ -9,3 +9,9 @@
 packages/database/src/generated
 playwright-report
 test-results
+
+apps/mobile/.expo
+apps/mobile/dist
+apps/mobile/ios
+apps/mobile/android
+**/.DS_Store

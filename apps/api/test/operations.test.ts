@@ -132,6 +132,111 @@ test("catálogo, recepción, FEFO, ventas concurrentes, devoluciones y arqueo", 
 
     const nextShift = { id: randomUUID(), branchId, openingCents: 5000 };
     await json(await send(`${ops}/cash/open`, nextShift));
+    const serializedProduct = await json(await send(`${ops}/catalog/products`, {
+      name: "Teléfono serializado de prueba", sku: "TEL-SERIE-01", priceCents: 50000, trackLots: false, trackSerialized: true,
+    }), 201);
+    await json(await send(`${ops}/purchases`, {
+      id: randomUUID(), branchId, supplierId: supplier.id, document: "TEL-REC-01", items: [{
+        productId: serializedProduct.id, quantity: 2, unitCostCents: 30000, serializedItems: [
+          { serial: "TEL-PRUEBA-001", imei: "111111111111111", imei2: "211111111111111" },
+          { serial: "TEL-PRUEBA-002", imei: "222222222222222", imei2: "322222222222222" },
+        ],
+      }],
+    }), 201);
+    assert.equal((await json(await send(`${ops}/catalog?branch=${branchId}&q=TEL-SERIE-01`))).products[0].available, 2);
+    assert.equal((await send(`${ops}/purchases`, {
+      id: randomUUID(), branchId, supplierId: supplier.id, document: "TEL-REC-DUP", items: [{
+        productId: serializedProduct.id, quantity: 1, unitCostCents: 30000,
+        serializedItems: [{ serial: "TEL-PRUEBA-003", imei: "411111111111111", imei2: "111111111111111" }],
+      }],
+    })).status, 409);
+    const serialized = (await json(await send(`${ops}/serialized-items?branch=${branchId}&product=${serializedProduct.id}`))).items;
+    assert.equal(serialized.length, 2);
+    const serializedAttempts = await Promise.all([randomUUID(), randomUUID()].map((id) => send(`${ops}/sales`, {
+      id, branchId, shiftId: nextShift.id,
+      items: [{ productId: serializedProduct.id, serializedItemId: serialized[0].id, quantity: 1, expectedCents: 50000 }],
+      payments: [{ method: "CASH", amountCents: 50000 }], tenderedCents: 50000,
+    })));
+    assert.deepEqual(serializedAttempts.map((response) => response.status).sort(), [200, 409]);
+    const serializedSale = await json(serializedAttempts.find((response) => response.ok)!);
+    assert.equal(serializedSale.items[0].serializedItem.serial, serialized[0].serial);
+    assert.equal((await json(await send(`${ops}/catalog?branch=${branchId}&q=TEL-SERIE-01`))).products[0].available, 1);
+    assert.equal((await send(`${ops}/sales`, {
+      id: randomUUID(), branchId, shiftId: nextShift.id,
+      items: [{ productId: serializedProduct.id, serializedItemId: serialized[0].id, quantity: 1, expectedCents: 50000 }],
+      payments: [{ method: "CASH", amountCents: 50000 }], tenderedCents: 50000,
+    })).status, 409);
+    await json(await send(`${ops}/sales/returns`, {
+      id: randomUUID(), saleId: serializedSale.id, shiftId: nextShift.id, reason: "Inspección de unidad de prueba",
+      items: [{ lineId: serializedSale.items[0].id, quantity: 1 }],
+    }));
+    assert.equal((await json(await send(`${ops}/sales/${serializedSale.id}`))).items[0].serializedItem.serial, serialized[0].serial);
+    assert.equal((await json(await send(`${ops}/catalog?branch=${branchId}&q=TEL-SERIE-01`))).products[0].available, 1);
+    const serialLot = (await json(await send(`${org}/lots?branch=${branchId}&q=TEL-SERIE-01`))).lots.find((lot: { quarantined: boolean }) => !lot.quarantined);
+    const serializedTransfer = { id: randomUUID(), lotId: serialLot.id, destinationId: newBranch.id, quantity: 1,
+      serializedItemIds: [serialized[1].id], reason: "Traslado de teléfono de prueba" };
+    await json(await send(`${ops}/stock/transfers`, serializedTransfer));
+    const pendingTransfer = (await json(await send(`${ops}/stock/transfers`))).transfers.find((item: { id: string }) => item.id === serializedTransfer.id);
+    assert.equal(pendingTransfer.serializedItems[0].status, "IN_TRANSIT");
+    await json(await send(`${ops}/stock/transfers/receive`, {
+      id: randomUUID(), transferId: serializedTransfer.id, received: 1, serializedItemIds: [serialized[1].id],
+    }));
+    const arrived = (await json(await send(`${ops}/serialized-items?branch=${newBranch.id}&product=${serializedProduct.id}`))).items;
+    assert.equal(arrived.length, 1);
+    assert.equal(arrived[0].serial, serialized[1].serial);
+    const transferShift = { id: randomUUID(), branchId: newBranch.id, openingCents: 0 };
+    await json(await send(`${ops}/cash/open`, transferShift));
+    const transferredSale = await json(await send(`${ops}/sales`, {
+      id: randomUUID(), branchId: newBranch.id, shiftId: transferShift.id,
+      items: [{ productId: serializedProduct.id, serializedItemId: arrived[0].id, quantity: 1, expectedCents: 50000 }],
+      payments: [{ method: "CASH", amountCents: 50000 }], tenderedCents: 50000,
+    }));
+    assert.equal(transferredSale.items[0].serializedItem.serial, serialized[1].serial);
+    const fashionProduct = await json(await send(`${ops}/catalog/products`, {
+      name: "Camiseta de prueba", sku: "CAMISETA-BASE", priceCents: 1000, trackLots: false,
+    }), 201);
+    const fashionVariant = await json(await send(`${ops}/catalog/products/${fashionProduct.id}/variants`, {
+      code: "CAM-ROJA-S", name: "Roja · S", barcode: "CAMRJS01", attributes: { Color: "Rojo", Talla: "S" }, priceCents: 1200, unitCostCents: 700,
+    }), 201);
+    assert.equal((await send(`${ops}/catalog/products/${fashionProduct.id}/variants`, {
+      code: "CAM-ROJA-S-2", name: "Roja S repetida", attributes: { Talla: "S", Color: "Rojo" }, priceCents: 1200,
+    })).status, 409);
+    await json(await send(`${ops}/purchases`, {
+      id: randomUUID(), branchId, supplierId: supplier.id, document: "CAM-REC-01", items: [{
+        productId: fashionProduct.id, variantId: fashionVariant.id, quantity: 5, unitCostCents: 700,
+      }],
+    }), 201);
+    const fashionCatalog = (await json(await send(`${ops}/catalog?branch=${branchId}&q=CAM-ROJA-S`))).products[0];
+    assert.equal(fashionCatalog.variants[0].available, 5);
+    const fashionSale = await json(await send(`${ops}/sales`, {
+      id: randomUUID(), branchId, shiftId: nextShift.id,
+      items: [{ productId: fashionProduct.id, variantId: fashionVariant.id, quantity: 1, expectedCents: 1200 }],
+      payments: [{ method: "CASH", amountCents: 1200 }], tenderedCents: 1200,
+    }));
+    assert.equal(fashionSale.items[0].productName, "Camiseta de prueba · Roja · S");
+    assert.equal((await json(await send(`${ops}/catalog?branch=${branchId}&q=CAM-ROJA-S`))).products[0].variants[0].available, 4);
+    const hybridProduct = await json(await send(`${ops}/catalog/products`, {
+      name: "Teléfono con variante de prueba", sku: "TEL-VAR-SERIE", priceCents: 0, trackLots: false, trackSerialized: true,
+    }), 201);
+    const hybridVariant = await json(await send(`${ops}/catalog/products/${hybridProduct.id}/variants`, {
+      code: "TEL-VAR-128", name: "Negro · 128 GB", attributes: { Color: "Negro", Almacenamiento: "128 GB" }, priceCents: 25000,
+    }), 201);
+    await json(await send(`${ops}/purchases`, {
+      id: randomUUID(), branchId, supplierId: supplier.id, document: "TEL-VAR-REC-01", items: [{
+        productId: hybridProduct.id, variantId: hybridVariant.id, quantity: 1, unitCostCents: 16000,
+        serializedItems: [{ serial: "TEL-VAR-PRUEBA-01", imei: "711111111111111", imei2: "811111111111111" }],
+      }],
+    }), 201);
+    const hybridItem = (await json(await send(`${ops}/serialized-items?branch=${branchId}&product=${hybridProduct.id}`))).items[0];
+    assert.equal(hybridItem.variantId, hybridVariant.id);
+    const hybridSale = await json(await send(`${ops}/sales`, {
+      id: randomUUID(), branchId, shiftId: nextShift.id,
+      items: [{ productId: hybridProduct.id, variantId: hybridVariant.id, serializedItemId: hybridItem.id, quantity: 1, expectedCents: 25000 }],
+      payments: [{ method: "CASH", amountCents: 25000 }], tenderedCents: 25000,
+    }));
+    assert.equal(hybridSale.items[0].variantId, hybridVariant.id);
+    assert.equal(hybridSale.items[0].serializedItem.serial, "TEL-VAR-PRUEBA-01");
+    assert.equal((await json(await send(`${ops}/catalog?branch=${branchId}&q=TEL-VAR-128`))).products[0].variants[0].available, 0);
     const partial = await json(await send(`${ops}/sales`, {
       id: randomUUID(), branchId, shiftId: nextShift.id, items: [{ productId: nextProduct.id, quantity: 2, expectedCents: 1000 }],
       payments: [{ method: "CASH", amountCents: 1999 }], discountCents: 1, discountReason: "Precio piloto",
@@ -148,6 +253,88 @@ test("catálogo, recepción, FEFO, ventas concurrentes, devoluciones y arqueo", 
     }
 
     await json(await send(`${ops}/settings`, { legalName: "Comercio de prueba", taxId: "1234567", sector: "PHARMACY", certifier: "DIGIFACT", requestedPlan: "COMMERCIAL" }));
+    const creditImport = await json(await send(`${ops}/catalog/import`, {
+      id: randomUUID(), branchId, rows: [{ sku: "CREDITO-1000", name: "Equipo de prueba", priceCents: 100000, trackLots: false,
+        opening: { quantity: 3, costCents: 50000 } }],
+    }));
+    assert.equal(creditImport.created, 1);
+    const creditProduct = (await json(await send(`${ops}/catalog?q=CREDITO-1000&branch=${branchId}`))).products[0];
+    const debtor = { id: randomUUID(), name: "Cliente con crédito", kind: "COMPANY", legalName: "Comercial de prueba", taxId: "CF",
+      email: "credito@example.test", phone: "", creditEnabled: true, creditBlocked: false, creditLimitCents: 200000, creditTermsDays: 30, creditNotes: null };
+    await json(await send(`${ops}/credit/customers`, debtor), 201);
+    const creditSale = await json(await send(`${ops}/sales`, {
+      id: randomUUID(), branchId, shiftId: nextShift.id, customerId: debtor.id, creditCents: 100000, payments: [], tenderedCents: 0,
+      items: [{ productId: creditProduct.id, quantity: 1, expectedCents: 100000 }],
+    }));
+    assert.equal(creditSale.totalCents, 100000);
+    assert.equal(creditSale.creditCents, 100000);
+    const beforeCollection = await json(await send(`${ops}/cash?branch=${branchId}`));
+    const payment = { id: randomUUID(), customerId: debtor.id, branchId, amountCents: 40000, method: "CASH", cashShiftId: nextShift.id };
+    const collected = await json(await send(`${ops}/credit/payments`, payment), 201);
+    assert.equal(collected.appliedCents, 40000);
+    assert.equal((await json(await send(`${ops}/credit/payments`, payment), 201)).id, collected.id);
+    const statement = await json(await send(`${ops}/credit/statement/${debtor.id}`));
+    assert.equal(statement.balanceCents, 60000);
+    assert.equal(statement.obligations[0].amountCents, 100000);
+    assert.equal(statement.obligations[0].settledCents, 40000);
+    const afterCollection = await json(await send(`${ops}/cash?branch=${branchId}`));
+    assert.equal(afterCollection.current.expectedCents - beforeCollection.current.expectedCents, 40000);
+    assert.equal((await send(`${ops}/credit/payments`, { ...payment, id: randomUUID(), amountCents: 60001 })).status, 409);
+    const businessDate = new Intl.DateTimeFormat("sv-SE", { timeZone: "America/Guatemala" }).format(new Date());
+    const expenseCash = { id: randomUUID(), branchId, cashShiftId: nextShift.id, category: "Servicios", description: "Conexión de prueba",
+      amountCents: 1000, businessDate, method: "CASH" };
+    await json(await send(`${ops}/expenses`, expenseCash), 201);
+    const expenseTransfer = { id: randomUUID(), branchId, cashShiftId: null, category: "Mantenimiento", description: "Revisión de equipo de prueba",
+      amountCents: 4000, businessDate, method: "TRANSFER", reference: "DOC-PRUEBA" };
+    await json(await send(`${ops}/expenses`, expenseTransfer), 201);
+    const afterExpenses = await json(await send(`${ops}/cash?branch=${branchId}`));
+    assert.equal(afterCollection.current.expectedCents - afterExpenses.current.expectedCents, 1000);
+    const report = await json(await send(`${ops}/reports?branch=${branchId}&from=${businessDate}&to=${businessDate}`));
+    assert.equal(report.expensesCents, 5000);
+    assert.equal(report.cashExpensesCents, 1000);
+    assert.equal(report.nonCashExpensesCents, 4000);
+    assert.ok(report.collectionsCents >= 40000);
+    const slice = { from: businessDate, to: businessDate, branches: [branchId], comparison: "previous" };
+    const analytics = await json(await send(`${ops}/analytics/query`, slice));
+    assert.equal(analytics.collectionsCents, 40000);
+    assert.equal(analytics.expensesCents, 5000);
+    assert.equal(analytics.sales.netCents, report.netCents);
+    assert.equal(analytics.portfolio.outstandingCents, 60000);
+    assert.equal(analytics.portfolio.topDebtors[0].balanceCents, 60000);
+    assert.ok(analytics.rankings.some((row: { label: string }) => row.label.includes("CAM-ROJA-S")));
+    assert.equal(analytics.comparison.sales.netCents, 0);
+    const priorDate = new Date(Date.parse(businessDate) - 86400000).toISOString().slice(0, 10);
+    const before = await json(await send(`${ops}/analytics/query`, { ...slice, from: priorDate, to: priorDate }));
+    assert.equal(before.portfolio.outstandingCents, 0);
+    assert.equal(before.collectionsCents, 0);
+    assert.equal((await send(`${ops}/analytics/query`, { ...slice, branches: [randomUUID()] })).status, 404);
+    assert.equal((await send(`${ops}/analytics/query`, { ...slice, sql: "una consulta inválida" })).status, 400);
+    const exportFile = await send(`${ops}/analytics/query?format=csv`, slice);
+    assert.equal(exportFile.status, 200);
+    assert.match(await exportFile.text(), /"Ventas netas","GTQ"/);
+    const layout = {
+      id: randomUUID(), name: "Panel de prueba", version: 0, isDefault: true,
+      widgets: [{ id: randomUUID(), title: "Ventas de prueba", metric: "netCents", dimension: "day", view: "line", width: "full" }],
+    };
+    const savedPanel = await json(await send(`${ops}/analytics/dashboards`, layout), 201);
+    assert.equal(savedPanel.version, 1);
+    assert.deepEqual((await json(await send(`${ops}/analytics/dashboards`))).dashboards[0].widgets, savedPanel.widgets);
+    assert.equal((await send(`${ops}/analytics/dashboards`, layout)).status, 409);
+    await json(await send(`${ops}/analytics/dashboards/delete`, { id: savedPanel.id, version: savedPanel.version }));
+    await json(await send(`${ops}/purchases`, {
+      id: randomUUID(), branchId, supplierId: supplier.id, document: "CAM-COSTO-POSTERIOR",
+      items: [{ productId: fashionProduct.id, variantId: fashionVariant.id, quantity: 1, unitCostCents: 1100 }],
+    }), 201);
+    const afterCostUpdate = await json(await send(`${ops}/analytics/query`, slice));
+    assert.equal(afterCostUpdate.sales.retailKnownCostCents, analytics.sales.retailKnownCostCents);
+    assert.equal(afterCostUpdate.sales.retailMarginCents, analytics.sales.retailMarginCents);
+    const capped = { ...debtor, id: randomUUID(), name: "Cliente con límite", email: "limite@example.test", creditLimitCents: 100000 };
+    await json(await send(`${ops}/credit/customers`, capped), 201);
+    const attempts = await Promise.all([randomUUID(), randomUUID()].map((id) => send(`${ops}/sales`, {
+      id, branchId, shiftId: nextShift.id, customerId: capped.id, creditCents: 100000, payments: [], tenderedCents: 0,
+      items: [{ productId: creditProduct.id, quantity: 1, expectedCents: 100000 }],
+    })));
+    assert.deepEqual(attempts.map((response) => response.status).sort(), [200, 409]);
     await json(await send(`${ops}/integrations/fel/prepare`, { saleId: box.id, recipient: "Consumidor prueba", recipientId: "CF" }), 201);
     assert.equal((await json(await send(`${ops}/integrations`))).preparations[0].saleId, box.id);
 
@@ -237,7 +424,11 @@ test("catálogo, recepción, FEFO, ventas concurrentes, devoluciones y arqueo", 
     assert.equal((await sendLive(paid, "paid")).status, 200);
     assert.equal((await json(await send(`${ops}/integrations/billing/live`))).subscription.state, "active");
     assert.equal((await send(`${ops}/crm/customers`)).status, 200);
-    assert.equal((await sendLive(paid, "renewed")).status, 200);
+    assert.equal((await sendLive(paid, "duplicateIntent")).status, 200);
+    assert.equal((await sendLive({ ...paid, id: `in_renewal${suffix}` }, "renewed")).status, 200);
+    const payments = (await json(await send(`${ops}/integrations/billing/live/payments`))).payments;
+    assert.deepEqual(new Set(payments.map((entry: { intentId: string }) => entry.intentId)), new Set([paid.id, `in_renewal${suffix}`]));
+    assert.equal(payments.length, 2);
     providerState = "past_due";
     assert.equal((await sendLive({ id: liveSubscription, event_type: "subscription.past_due" }, "late")).status, 200);
     assert.equal((await send(`${ops}/crm/customers`)).status, 403);

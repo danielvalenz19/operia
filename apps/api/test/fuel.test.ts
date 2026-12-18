@@ -44,12 +44,44 @@ test("precios por estación, crédito opcional, cobros e integridad de los saldo
     const first = await company("uno");
     const second = await company("dos");
     const { fuel, cookie } = first;
+    assert.equal((await send(fuel, undefined, cookie)).status, 403);
+    for (const member of [first, second]) {
+      await json(await send(`${orgs}/${member.org.slug}/operations/capabilities`, {
+        id: randomUUID(), capability: "FUEL_MANAGEMENT", enabled: true,
+      }, member.cookie));
+    }
     const { branchId } = await json(await send(fuel, undefined, cookie));
     assert.equal((await send(`${fuel}/prices`, { branchId, fuel: "REGULAR", priceCents: 3000, effectiveOn: dateWindow().today }, cookie)).status, 409);
     await json(await send(`${fuel}/settings`, { creditEnabled: false }, cookie));
     assert.equal((await send(`${fuel}/customers`, { name: "Flotilla", creditCents: 100000, termsDays: 15 }, cookie)).status, 409);
     await json(await send(`${fuel}/settings`, { creditEnabled: true }, cookie));
     const { id: customerId } = await json(await send(`${fuel}/customers`, { name: "Flotilla", creditCents: 90000, termsDays: 15 }, cookie), 201);
+    await asUser(first.user.id, async (tx) => {
+      await selectWorkspace(tx, first.org.id);
+      const linked = await tx.fuelCustomer.findUniqueOrThrow({
+        where: { organizationId_id: { organizationId: first.org.id, id: customerId } },
+        include: { customer: true },
+      });
+      assert.equal(linked.customer?.name, "Flotilla");
+    });
+    const legacy = await asUser(first.user.id, async (tx) => {
+      await selectWorkspace(tx, first.org.id);
+      const account = await tx.fuelCustomer.create({
+        data: { organizationId: first.org.id, name: "Flotilla histórica", creditCents: 1000, termsDays: 15 },
+        select: { id: true, customerId: true },
+      });
+      const contact = await tx.customer.create({
+        data: { organizationId: first.org.id, id: randomUUID(), name: "Flotilla histórica", createdBy: first.user.id },
+        select: { id: true },
+      });
+      assert.equal(account.customerId, null);
+      return { account, contact };
+    });
+    const linkPath = `${fuel}/customers/${legacy.account.id}/link`;
+    assert.equal((await send(linkPath, { customerId: legacy.contact.id }, second.cookie)).status, 404);
+    for (let attempt = 0; attempt < 2; attempt++) {
+      assert.equal((await json(await send(linkPath, { customerId: legacy.contact.id }, cookie))).customerId, legacy.contact.id);
+    }
     const { id: anotherBranch } = await json(await send(`${fuel}/stations`, { name: "Estación Norte" }, cookie), 201);
 
     const current = dateWindow();
@@ -146,6 +178,28 @@ test("precios por estación, crédito opcional, cobros e integridad de los saldo
     assert.equal(original.payments.length, 1);
     assert.equal((await send(statementPath, undefined, second.cookie)).status, 404);
     assert.equal((await send(`${second.fuel}/customers/${customerId}/statement`, undefined, second.cookie)).status, 404);
+    const ops = `${orgs}/${first.org.slug}/operations`;
+    const analyticSlice = { from: current.today, to: current.today, branches: [branchId], comparison: "none" };
+    const fuelOnly = await json(await send(`${ops}/analytics/query`, { ...analyticSlice, channel: "fuel" }, cookie));
+    assert.ok(fuelOnly.sales.netCents >= 62000);
+    assert.ok(fuelOnly.sales.fuelMilliGallons >= 20000);
+    assert.equal(fuelOnly.sales.retailMarginCents, null);
+    await json(await send(`${ops}/catalog/import`, { id: randomUUID(), branchId, rows: [{
+      sku: "CONVENIENCIA-PRUEBA", name: "Producto de conveniencia ficticio", priceCents: 1000, trackLots: false,
+      opening: { quantity: 1, costCents: 400 },
+    }] }, cookie));
+    const storeProduct = (await json(await send(`${ops}/catalog?q=CONVENIENCIA-PRUEBA`, undefined, cookie))).products[0];
+    const storeShift = { id: randomUUID(), branchId, openingCents: 0 };
+    await json(await send(`${ops}/cash/open`, storeShift, cookie));
+    await json(await send(`${ops}/sales`, { id: randomUUID(), branchId, shiftId: storeShift.id,
+      items: [{ productId: storeProduct.id, quantity: 1, expectedCents: 1000 }],
+      payments: [{ method: "CASH", amountCents: 1000 }], tenderedCents: 1000,
+    }, cookie));
+    const combined = await json(await send(`${ops}/analytics/query`, analyticSlice, cookie));
+    assert.equal(combined.sales.netCents, fuelOnly.sales.netCents + 1000);
+    assert.equal(combined.sales.fuelMilliGallons, fuelOnly.sales.fuelMilliGallons);
+    assert.equal(combined.sales.retailMarginCents, 600);
+    assert.equal(combined.collectionsCents, 20000);
     assert.equal(await db.fuelDispatch.count(), 0);
     assert.equal(await db.fuelReceipt.count(), 0);
   } finally {

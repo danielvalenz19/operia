@@ -1,4 +1,11 @@
+import { arm } from "./arm";
+import { whatsapp } from "./whatsapp";
+import { fiscal } from "./fiscal";
+import { crmExtensions } from "./crm-extensions";
 import { Router } from "express";
+import { analyticsSchedules } from "./analytics-schedules";
+import { saas } from "./saas";
+import { analytics } from "./analytics";
 import { administration } from "./administration";
 import { reporting } from "./report";
 import { assistant } from "./assistant";
@@ -12,6 +19,8 @@ import { purchase } from "./purchase";
 import { stock } from "./stock";
 import { liveBilling } from "./live-billing";
 import { crm } from "./crm";
+import { credit } from "./credit";
+import { expenses } from "./expenses";
 
 export const operationsRouter = Router({ mergeParams: true });
-operationsRouter.use(catalog, purchase, orders, stock, cash, checkout, administration, reporting, integrations, events, assistant, crm, liveBilling);
+operationsRouter.use(catalog, purchase, orders, stock, cash, checkout, credit, expenses, administration, reporting, analytics, analyticsSchedules, saas, integrations, fiscal, events, assistant, crm, crmExtensions, whatsapp, arm, liveBilling);

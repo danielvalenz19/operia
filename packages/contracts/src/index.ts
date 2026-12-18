@@ -31,7 +31,7 @@ export type Lot = {
   expiresAt: string | null;
   quarantined: boolean;
   quantity: number;
-  product: { sku: string; name: string };
+  product: { id: string; sku: string; name: string; trackSerialized: boolean };
   branch: Branch;
   status: "expired" | "expiring" | "current";
 };
@@ -57,3 +57,14 @@ export * from "./operations";
 export * from "./administration";
 
 export * from "./crm";
+
+export * from "./core";
+
+export * from "./credit";
+export * from "./expense";
+
+export * from "./analytics";
+
+export * from "./saas";
+export * from "./commercial";
+export * from "./arm";

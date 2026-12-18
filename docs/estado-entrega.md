@@ -1,6 +1,6 @@
 # Operia · Documentación de entrega
 
-**Corte del proyecto · 7 de diciembre de 2026, Guatemala.** Operia es una aplicación web responsiva de gestión comercial. El repositorio incluye la operación local para farmacias, comercios y estaciones de servicio. La primera salida comercial depende de validar facturación electrónica, cobros e infraestructura con un negocio piloto. La app nativa y el modo offline quedan para una fase posterior.
+**Corte del proyecto · 13 de diciembre de 2026, Guatemala.** Operia es una aplicación web responsiva de gestión comercial. El repositorio incluye la operación local para farmacias, comercios y estaciones de servicio. El primer piloto web tiene un perfil cerrado con comprobantes internos y un recorrido reproducible con datos ficticios. Las apps móviles tienen bundles verificados. [Lista de salida del piloto web](pilots/release-checklist.md)
 
 ## Arranque local
 
@@ -30,10 +30,15 @@ pnpm dev
 | Catálogo | Productos editables y archivables, presentaciones con códigos de barras, precio, mínimo de stock e importación CSV o Excel con vista previa, mapeo y stock inicial. |
 | Inventario y Kardex | Consulta de lotes, existencias y vencimientos por sucursal. Registro de entradas, ajustes, cuarentena y traslados con despacho, recepción, diferencias y cancelación. FEFO usa primero el lote elegible que vence antes. |
 | Compras | Proveedores, órdenes, aprobación, envío registrado, recepciones directas o parciales, costos por lote y devoluciones al proveedor. |
-| POS y caja | Carrito, búsqueda o lector en modo teclado, descuentos autorizados, efectivo, referencias de tarjeta o transferencia, pagos mixtos, ticket y devoluciones en efectivo totales o parciales. Cada caja tiene su turno, fondo inicial, movimientos, saldo esperado y arqueo. Una sucursal admite varias cajas abiertas a la vez. |
-| Reportes | Ventas, devoluciones, medios de pago, compras, costos registrados, existencias y vencimientos. Exportación CSV y Excel, impresión o PDF desde el navegador. |
+| POS y caja | Carrito, búsqueda o lector en modo teclado, descuentos autorizados, efectivo, referencias de tarjeta o transferencia, pagos mixtos y venta a crédito con cliente autorizado. Devoluciones en efectivo totales o parciales. Cada caja tiene su turno, fondo inicial, movimientos, saldo esperado y arqueo. Una sucursal admite varias cajas abiertas a la vez. |
+| Créditos y cuentas por cobrar | Libro compartido para POS y Gasolineras; límites, fechas de vencimiento, antigüedad, estados de cuenta y abonos parciales. Un abono se contabiliza una sola vez y no vuelve a sumar la venta. Los abonos se aplican automáticamente a las obligaciones pendientes más antiguas; no hay editor manual de aplicaciones ni anticipos. |
+| Gastos operativos | Captura del propietario con categoría, descripción, importe, sucursal, fecha y medio de pago. Efectivo requiere una caja abierta y afecta el saldo esperado. No reemplaza compras de inventario, retiros ni contabilidad fiscal. |
+| Reportes | Ventas netas, devoluciones, medios de pago, crédito vendido, abonos, gastos, compras, costos registrados, existencias y vencimientos. La utilidad bruta se muestra solo cuando los costos están completos. Exportación CSV y Excel, impresión o PDF desde el navegador. |
 | Gasolineras | Activación por empresa, estaciones, precios por galón y fecha, entradas de combustible, despachos al contado o crédito, descuentos, abonos y estados de cuenta. Incluye cierre físico por combustible y arqueo de efectivo por turno. |
-| CRM | Contactos, búsqueda, oportunidades y etapas. La primera versión opera con el rol propietario. El correo y el teléfono se normalizan cuando se registran. |
+| CRM | Contactos, perfil comercial, actividades, oportunidades y tablero. El correo y el teléfono se normalizan al registrar el contacto. |
+| Cotizaciones | Emisión, evidencia de la decisión, enlace temporal e impresión. Conversión en efectivo desde una caja abierta. |
+| Facturación FEL | Establecimiento y certificación de sandbox, documentos de venta y descarga privada. |
+| WhatsApp | Vinculación manual, bandeja, consentimiento, ventana de servicio, notas y asignación de atención. |
 | Correo transaccional | Comprobante interno desde una venta confirmada. Se encola en PostgreSQL. La misma venta y destinatario reutilizan el registro. La aceptación SMTP y los casos que requieren revisión se muestran en el ticket. |
 | Actividad y soporte | Notificaciones persistentes, lectura individual y solicitudes por empresa. La consola global muestra metadatos de incidencias y permite atenderlas o resolverlas. Las consultas y cambios de estado requieren TOTP y quedan auditados. |
 | Asistente interno | Consulta de precios y stock por sucursal para un espacio configurado. La respuesta del modelo depende de la clave y el modelo autorizados. El asistente actual es de lectura. |
@@ -56,19 +61,19 @@ pnpm dev
 
 ### CRM y ARM
 
-El CRM registra el contacto y su oportunidad. ARM se desarrollará dentro de Operia y usará los mismos servicios de catálogo, inventario y cotizaciones. Un proceso de trabajo en segundo plano puede ejecutar el agente dentro del mismo repositorio. El flujo objetivo va de consulta a cotización, revisión humana y confirmación de venta en POS. La venta confirmada alimenta el proceso fiscal. [Decisiones de CRM y ARM](egm/crm-arm.md).
+El CRM reúne perfil, compras, actividades y oportunidades del contacto. Cotizaciones permite emitir, compartir y convertir una cotización aceptada en una venta en efectivo. WhatsApp ofrece atención manual desde un número autorizado. ARM permite ensayar propuestas en Playground y someterlas a revisión. [CRM y ARM](egm/crm-arm.md) · [Auditoría de ARM](auditoria/tanda-08-resultados.md)
 
 ## Integraciones y cuentas de producción
 
 | Integración | Estado y dependencia |
 |---|---|
-| **FEL / Digifact** | La aplicación guarda el perfil fiscal, prepara los datos de una venta y dispone de una comprobación de credenciales de prueba. La emisión y certificación, las notas de crédito, las anulaciones y la conciliación siguen pendientes. Su validación requiere el establecimiento, régimen y cuenta de certificador del piloto. |
+| **FEL / Digifact** | Configuración por establecimiento, preparación de FACT desde POS, certificación de sandbox por adaptador y descarga privada. El piloto externo, producción, anulación, notas de crédito y conciliación siguen pendientes. |
 | **Suscripciones / Recurrente** | Sandbox y producción tienen checkouts y secretos separados. El flujo de producción crea el checkout, valida el pago inicial y consulta el estado vigente de la suscripción cuando llegan eventos del proveedor. La exigencia de planes activos para CRM y asistente es una configuración explícita. El flujo de producción se probó con el proveedor simulado. Faltan la cuenta real habilitada, la comprobación con un webhook público y el piloto comercial. Los cambios de plan y método de pago se atienden con el proveedor. |
 | **Correo SMTP** | Mailpit cubre las pruebas locales. Para producción, configurá remitente y credenciales SMTP del dominio. Los comprobantes de POS son internos. La factura se podrá enviar desde FEL después de certificarla. |
-| **WhatsApp / Meta** | Pendientes la bandeja, conexión oficial, asignación y transferencia a una persona. La integración real requiere un canal autorizado. |
+| **WhatsApp / Meta** | Vinculación manual de Meta, webhook firmado y bandeja con asignación, notas, ventana de servicio y consentimiento. El piloto externo requiere un número autorizado y un webhook público. |
 | **OpenAI** | El asistente interno tiene un punto de conexión para un espacio autorizado. ARM requiere el servicio de cotizaciones, la bandeja, políticas de herramientas y un sandbox supervisado antes de atender clientes. |
 
-Para el primer despliegue, `compose.production.yaml` separa el usuario de migración del usuario del API. La web escucha en loopback y se publica mediante un proxy HTTPS. PostgreSQL y el API quedan en la red privada de Compose. Quedan por configurar dominio, SMTP real, alertas, monitoreo y copias cifradas fuera del VPS. [Guía de variables y despliegue](despliegue.md).
+Para el primer despliegue, `compose.production.yaml` separa el usuario de migración del usuario del API. La web escucha en loopback y se publica mediante un proxy HTTPS. PostgreSQL y el API quedan en la red privada de Compose. El entorno objetivo requiere dominio, SMTP autorizado, alertas, ejecución remota del monitor y copias cifradas fuera del VPS. [Guía de variables y despliegue](despliegue.md) · [Respaldos](operations/backups.md)
 
 ## Arquitectura y API
 
@@ -85,6 +90,8 @@ Familias de rutas para localizar los contratos. Los parámetros se validan en el
 |---|---|
 | Identidad y empresas | `/api/auth/*` y `/api/v1/organizations` |
 | Operación por empresa | `/api/v1/organizations/:slug/operations`, con `/catalog`, `/cash`, `/sales`, `/reports`, `/crm` e `/integrations` |
+| Cartera y cobranza | `/api/v1/organizations/:slug/operations/credit` |
+| Gastos | `/api/v1/organizations/:slug/operations/expenses` |
 | Gasolineras | `/api/v1/organizations/:slug/fuel`, con `/prices`, `/receipts`, `/dispatches`, `/payments` y `/closings` |
 | Soporte autorizado | `/api/v1/platform/support` |
 | Recurrente | `/api/v1/integrations/recurrente/webhook` para Sandbox y `/api/v1/integrations/recurrente/live` para producción |
@@ -103,14 +110,44 @@ pnpm --filter @operia/database exec prisma migrate status
 bash scripts/check-local-restore.sh
 ```
 
-La suite local cubre aislamiento entre empresas, FEFO, compras y POS, múltiples cajas, cobros y arqueo de Gasolineras, CRM inicial, correo recibido en Mailpit y el recorrido de soporte con MFA. Las pruebas de Recurrente usan eventos firmados y respuestas simuladas. La restauración se comprueba en una base temporal. El flujo de GitHub Actions arranca servicios y aplica migraciones antes de ejecutar las pruebas.
+La suite de API cubre aislamiento entre empresas y sucursales, FEFO, compras y POS, crédito y límites concurrentes, gastos y su impacto en caja/reportes, múltiples cajas, cobros y arqueo de Gasolineras, CRM, cotizaciones, FEL simulado, WhatsApp simulado, correo recibido en Mailpit y el recorrido de soporte con MFA. La ejecución de Playwright para Tanda 02 y sus capturas se registra en [la auditoría](auditoria/tanda-02-resultados.md). Las pruebas de Recurrente usan eventos firmados y respuestas simuladas. La restauración se comprueba en una base temporal. El flujo de GitHub Actions arranca servicios y aplica migraciones antes de ejecutar las pruebas.
 
 ## Lo que sigue
 
-1. **FEL y piloto**. Completar certificación y conciliación fiscal. Probar el reporte de caja, la impresión y la revisión de stock con datos autorizados.
-2. **Operación comercial**. Validar Recurrente y correo reales, preparar monitoreo y respaldos externos y probar una restauración en el entorno objetivo.
-3. **CRM y ARM**. Cotización versionada con PDF, conversión manual en POS, bandeja oficial de WhatsApp y primer agente supervisado con límites y auditoría.
+1. **Piloto web cerrado**. Aprobar el alcance con el negocio, habilitar el entorno objetivo, probar correo, alertas y copias externas, y registrar la aceptación de los operadores. [Lista de salida](pilots/release-checklist.md)
+2. **FEL y cobros**. Validar certificación y conciliación fiscal con Digifact autorizado y cobros reales con Recurrente antes de habilitarlos.
+3. **CRM y ARM**. Validar la bandeja con Meta autorizado y completar el ensayo supervisado del agente con datos aprobados.
 4. **Gasolineras**. Validar conectores con los equipos específicos, además de los requerimientos fiscales y de medición del piloto.
-5. **Ampliaciones**. Política para acceso temporal de soporte a datos del cliente, reservas y hardware de farmacia según el piloto. La app nativa y la operación offline siguen diferidas.
+5. **Ampliaciones**. Acceso temporal de soporte, reservas, hardware de farmacia, validación móvil en dispositivos y tiendas, y operación offline.
 
 [Alcance de producto](../PRODUCT.md) · [Registro técnico](fundacion.md) · [Gasolineras](egm/gasolineras.md) · [Skills de diseño](skills.md)
+
+## Tanda 01 Core y seguridad
+
+Configuración incorpora capacidades por empresa y asignaciones de sucursales. Las operaciones existentes conservan sus registros y Gasolineras sigue funcionando en paralelo con POS e inventario. Ya existe la estructura relacional inicial del catálogo multisectorial. El [informe de verificación](auditoria/tanda-01-resultados.md) registra cobertura y pendientes.
+
+## Tanda 02 · núcleo comercial y sectores
+
+Se incorporó el ledger canónico de crédito POS/Fuel, cobranza, gastos operativos, métricas financieras y controles de empresa/sucursal. Las migraciones `202612080001_shared_credit_ledger`–`202612080007_variant_stock_keys` conservan la cartera existente de Fuel y habilitan stock serializado/variantes. Electrónica ya recibe, consulta, traslada y vende por serie/IMEI; moda ya administra existencias y ventas por variante. Las garantías posventa, conversiones fraccionarias y listas de precio mayorista siguen pendientes. No se declara ningún sector listo para piloto productivo hasta validar sus reglas, integración fiscal, respaldo y operación con el negocio correspondiente. Ver [resultados y límites de Tanda 02](auditoria/tanda-02-resultados.md).
+
+## Tanda 03 · Analytics e Intelligence
+
+Consulta operativa de POS/Fuel, costos históricos POS, stock actual y cartera al corte. Paneles versionados, reportes programados, exportaciones y un asistente con cuota y datos agregados. [Auditoría, evidencia y pendientes](auditoria/tanda-03-resultados.md).
+
+## Tanda 04 · SaaS y consola
+
+Sitio comercial y alta con preparación persistente, plan solicitado separado del contrato, historial, solicitudes y consumo. Consola con MFA para directorio, suspensiones, publicación de versiones de planes, revisión, control de capacidades y cuota IA. [Auditoría, evidencia y pendientes](auditoria/tanda-04-resultados.md).
+
+## Tandas 05 a 07 · Operación local
+
+Las auditorías describen los recorridos implementados, pruebas y pendientes de [FEL y Billing](auditoria/tanda-05-resultados.md), [CRM](auditoria/tanda-06-resultados.md) y [WhatsApp](auditoria/tanda-07-resultados.md).
+
+La verificación local de las Tandas 05 a 07 incluyó 44 migraciones aplicadas, compilación de producción, 9 pruebas de API y 6 recorridos de Playwright. Las cuentas y credenciales de los proveedores externos no estaban habilitadas en este entorno.
+
+## Tandas 08 a 10
+
+ARM supervisado funciona en Playground y permite revisar propuestas asociadas a conversaciones autorizadas. Producción cuenta con preparación técnica local. Mobile se verificó mediante exportación de sus bundles. La publicación, las pruebas en tiendas y la validación con proveedores externos requieren sus entornos y cuentas. [ARM](auditoria/tanda-08-resultados.md) · [QA](auditoria/tanda-09-resultados.md) · [Mobile](auditoria/tanda-10-resultados.md) · [Auditoría integral](auditoria/operia-roadmap.md)
+
+La verificación final local cubrió 10 pruebas de API, 7 recorridos Playwright, compilación de Next.js, exportación de ambos bundles y el arranque de Compose con 45 migraciones en una base efímera. Los resultados de pruebas con equipos y proveedores reales todavía están pendientes.
+
+El ensayo posterior del piloto web aplicó 47 migraciones y verificó operación comercial por HTTPS con correo local, restauración cifrada en una segunda instancia y monitoreo durante una caída de PostgreSQL. [Evidencia y pendientes del piloto](auditoria/tanda-09-resultados.md#ensayo-del-primer-piloto-web-del-13-de-diciembre-de-2026)

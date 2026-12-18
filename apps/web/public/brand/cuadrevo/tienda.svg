@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 242" fill="none" stroke-linejoin="round" stroke-linecap="round">
+  <defs>
+    <path id="tile" d="M0 0h32v8a16 16 0 0 1-32 0Z"/>
+    <g id="jar"><rect width="16" height="20" y="4" rx="4"/><path d="M3 3V0h10v3M1 12h14"/></g>
+    <g id="box"><path d="M0 0h38v32H0z"/><path d="M14 0h10v11H14zM6 25h8"/></g>
+  </defs>
+  <g stroke="#bda794" stroke-width="1.6">
+    <path d="M10 220h320M74 228h189M53 220V81h234v139M68 220V90h204v130M67 158h138M68 194h137M205 90v130M215 104h47v90h-47zM225 143v16"/>
+    <path d="M78 126h12v32H78zM94 132h12v26H94zM110 126h12v32h-12zM79 135h10M111 135h10"/>
+    <use href="#jar" x="133" y="134"/><use href="#jar" x="155" y="134"/><use href="#jar" x="177" y="134"/>
+    <path d="M52 194h145v26H52zM217 211h45M236 116l-9 9m17-6-13 13"/>
+    <use href="#box" x="99" y="162"/><use href="#box" x="144" y="162"/>
+  </g>
+  <g fill="#2D2925" stroke="#ff9d65" stroke-width="2">
+    <path d="M65 48V16h210v32z"/><path d="M65 48h210l23 34H42Z"/>
+    <use href="#tile" x="74" y="82"/><use href="#tile" x="138" y="82"/><use href="#tile" x="202" y="82"/><use href="#tile" x="266" y="82"/>
+    <g fill="#ff9d65"><path d="m65 48-23 34h32l17-34zm52 0-11 34h32l5-34zm53 0v34h32l-6-34zm52 0 12 34h32l-17-34z"/>
+      <use href="#tile" x="42" y="82"/><use href="#tile" x="106" y="82"/><use href="#tile" x="170" y="82"/><use href="#tile" x="234" y="82"/>
+    </g>
+    <path d="M26 220h59l8-54H34zM85 220h15l-7-54M40 204h32m-30-10h35m-33-10h27"/>
+  </g>
+  <g fill="#ff9d65"><rect x="157" y="21" width="21" height="4" rx="1"/><rect x="157" y="30" width="26" height="4" rx="1"/><rect x="157" y="39" width="16" height="4" rx="1"/><circle cx="180" cy="41" r="3"/></g>
+</svg>

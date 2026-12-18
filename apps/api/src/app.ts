@@ -1,19 +1,25 @@
 import express, { type Request, type Response, type NextFunction } from "express";
 import { fromNodeHeaders, toNodeHandler } from "better-auth/node";
 import { asUser, db, selectWorkspace } from "@operia/database";
-import { lotFilter, lotIdInput, receiptInput, workspaceInput } from "@operia/contracts";
+import { demoLeadInput, lotFilter, lotIdInput, receiptInput, workspaceInput } from "@operia/contracts";
 import { auth } from "./auth";
 import { readInventory } from "./inventory";
 
 import { ApiError, isDuplicate, useWorkspace } from "./workspace";
 import { fuelRouter } from "./fuel";
+import { sharedQuotes } from "./operations/crm-extensions";
+import { whatsappWebhook } from "./operations/whatsapp";
 import { operationsRouter } from "./operations/index";
+import { platformConsole } from "./platform-console";
+import { publicPlans } from "./operations/saas";
 import { platformSupport } from "./platform-support";
 import { liveBillingWebhook } from "./operations/live-billing";
 import { recurrenteWebhook } from "./operations/recurrente-webhook";
-import { randomUUID } from "node:crypto";
+import { createHmac, randomUUID } from "node:crypto";
 import { queueEvent } from "./operations/events";
 import { acceptInvitation } from "./operations/administration";
+import { pilotAllowsEmail, webPilotEnabled } from "./pilot";
+import { getAccessRule, readWorkspaceAccess } from "./core-policy";
 import { lockOperations } from "./operations/context";
 
 const workspaceFields = { id: true, name: true, slug: true } as const;
@@ -25,13 +31,22 @@ app.use((_req, res, next) => {
   res.setHeader("X-Request-ID", res.locals.requestId);
   next();
 });
+app.use(["/api/v1/integrations/recurrente", "/api/v1/integrations/meta", "/api/v1/public/quotes",
+  "/api/v1/demo-requests"], (_req, _res, next) => {
+  if (webPilotEnabled()) throw new ApiError(403, "Esta función queda fuera del piloto web.");
+  next();
+});
+app.use("/api/v1/integrations/meta/whatsapp/webhook", whatsappWebhook);
 app.use("/api/v1/integrations/recurrente/live", liveBillingWebhook);
 app.use("/api/v1/integrations/recurrente/webhook", recurrenteWebhook);
 app.all("/api/auth/{*path}", toNodeHandler(auth));
 app.use("/api/v1/organizations/:slug/operations/catalog/import", express.json({ limit: "128kb" }));
 app.use(express.json({ limit: "32kb" }));
+app.use("/api/v1/public/quotes", sharedQuotes);
 
+app.get("/api/v1/health/live", (_req, res) => res.setHeader("Cache-Control", "no-store").json({ status: "ok" }));
 app.get("/api/v1/health", async (_req, res) => {
+  res.setHeader("Cache-Control", "no-store");
   try {
     await db.$queryRaw`SELECT 1`;
     res.json({ status: "ok" });
@@ -40,14 +55,38 @@ app.get("/api/v1/health", async (_req, res) => {
   }
 });
 
+app.get("/api/v1/plans", async (_req, res) => {
+  res.setHeader("Cache-Control", "no-store");
+  res.json({ plans: await publicPlans(db) });
+});
+
+app.post("/api/v1/demo-requests", async (req, res) => {
+  res.setHeader("Cache-Control", "no-store");
+  if (!req.is("application/json") || req.get("origin") !== new URL(process.env.BETTER_AUTH_URL!).origin) {
+    throw new ApiError(403, "Solicitud no autorizada.");
+  }
+  const parsed = demoLeadInput.safeParse(req.body);
+  if (!parsed.success) throw new ApiError(400, "Revisá el nombre, correo, tipo de negocio y consentimiento.");
+  const { name, email, industry } = parsed.data;
+  const fingerprint = createHmac("sha256", process.env.BETTER_AUTH_SECRET!).update(email).digest("hex");
+  const [row] = await db.$queryRaw<{ accepted: boolean }[]>`
+    SELECT operia_demo_lead(${name},${email},${industry},${fingerprint}) AS accepted
+  `;
+  if (!row?.accepted) throw new ApiError(429, "Volvé a intentar más tarde.");
+  res.status(202).json({ accepted: true });
+});
+
 app.use("/api/v1", async (req, res, next) => {
   res.setHeader("Cache-Control", "no-store");
-  if (req.method === "POST" && (!req.is("application/json") || req.get("origin") !== new URL(process.env.BETTER_AUTH_URL!).origin)) {
+  if (!["GET", "HEAD", "OPTIONS"].includes(req.method) && (!req.is("application/json") || req.get("origin") !== new URL(process.env.BETTER_AUTH_URL!).origin)) {
     throw new ApiError(403, "Solicitud no autorizada.");
   }
 
   const session = await auth.api.getSession({ headers: fromNodeHeaders(req.headers) });
   if (!session) throw new ApiError(401, "Iniciá sesión para continuar.");
+  if (!pilotAllowsEmail(session.user.email) || (webPilotEnabled() && !session.user.emailVerified)) {
+    throw new ApiError(403, "Esta cuenta no está autorizada para el piloto.");
+  }
   res.locals.userId = session.user.id;
   res.locals.emailVerified = session.user.emailVerified;
   res.locals.twoFactorEnabled = session.user.twoFactorEnabled;
@@ -55,6 +94,7 @@ app.use("/api/v1", async (req, res, next) => {
 });
 
 app.use("/api/v1/platform/support", platformSupport);
+app.use("/api/v1/platform/console", platformConsole);
 
 app.post("/api/v1/invitations/accept", async (req, res) => {
   res.json(await acceptInvitation(res.locals.userId, req.body));
@@ -84,6 +124,8 @@ app.post("/api/v1/organizations", async (req, res) => {
       await tx.membership.create({ data: { organizationId: created.id, userId, role: "OWNER" } });
       await selectWorkspace(tx, created.id);
       await tx.branch.create({ data: { organizationId: created.id, name: "Sucursal principal" } });
+      await tx.workspaceProfile.create({ data: { organizationId: created.id } });
+      await tx.workspaceOnboarding.create({ data: { organizationId: created.id } });
       await queueEvent(tx, { organizationId: created.id, kind: "WORKSPACE_CREATED", referenceId: created.id, title: "Empresa creada", description: "La sucursal principal está lista." });
       return created;
     });
@@ -96,6 +138,20 @@ app.post("/api/v1/organizations", async (req, res) => {
     if (previous?.name !== input.data.name) throw new ApiError(409, "Ese identificador ya está en uso.");
     res.json(previous);
   }
+});
+
+app.use("/api/v1/organizations/:slug", (req, res, next) => {
+  res.locals.workspacePath = req.path.toLowerCase().replace(/\/+$/, "");
+  if (webPilotEnabled() && /^\/operations\/integrations(?:\/|$)/.test(res.locals.workspacePath)) {
+    throw new ApiError(403, "Esta función queda fuera del piloto web.");
+  }
+  res.locals.workspaceRule = getAccessRule(req.method, req.path);
+  next();
+});
+
+app.get("/api/v1/organizations/:slug/access", async (req, res) => {
+  res.json(await useWorkspace(res, req.params.slug, (tx, id, role, branchRestricted) =>
+    readWorkspaceAccess(tx, id, req.params.slug, { role, branchRestricted })));
 });
 
 app.get("/api/v1/organizations/:slug/role", async (req, res) => {
@@ -163,14 +219,18 @@ app.use("/api/v1/organizations/:slug/operations", operationsRouter);
 
 app.use((error: unknown, _req: Request, res: Response, _next: NextFunction) => {
   if (error instanceof ApiError) {
-    res.status(error.status).json({ message: error.message });
+    res.status(error.status).json({ message: error.message, requestId: res.locals.requestId });
+    return;
+  }
+  if (typeof error === "object" && error && "status" in error && error.status === 413) {
+    res.status(413).json({ message: "La solicitud supera el tamaño permitido.", requestId: res.locals.requestId });
     return;
   }
   if (error instanceof SyntaxError && "status" in error && error.status === 400) {
-    res.status(400).json({ message: "Revisá el formato de la solicitud." });
+    res.status(400).json({ message: "Revisá el formato de la solicitud.", requestId: res.locals.requestId });
     return;
   }
   const code = typeof error === "object" && error !== null && "code" in error && typeof error.code === "string" ? error.code : undefined;
   console.error(JSON.stringify({ level: "error", requestId: res.locals.requestId, error: error instanceof Error ? error.name : "UnhandledError", code }));
-  res.status(500).json({ message: "Ocurrió un error. Volvé a intentarlo." });
+  res.status(500).json({ message: "Ocurrió un error. Volvé a intentarlo.", requestId: res.locals.requestId });
 });

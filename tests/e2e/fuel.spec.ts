@@ -14,6 +14,9 @@ test("activa Gasolineras y conserva el precio histórico al abonar", async ({ pa
   await page.getByLabel("Nombre comercial").fill("Combustibles de prueba");
   await page.getByLabel("Identificador del espacio").fill(`combustibles-${id}`);
   await page.getByRole("button", { name: "Crear empresa" }).click();
+  await page.getByRole("button", { name: "Configuración", exact: true }).click();
+  await page.getByRole("button", { name: "Habilitar Gasolineras", exact: true }).click();
+  await page.getByRole("dialog", { name: "Habilitar Gasolineras" }).getByRole("button", { name: "Guardar", exact: true }).click();
   await page.getByRole("button", { name: "Gasolineras", exact: true }).click();
   await page.getByRole("button", { name: "Activar Gasolineras", exact: true }).click();
   const activation = page.getByRole("dialog", { name: "Activar Gasolineras" });

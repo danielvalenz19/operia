@@ -14,7 +14,7 @@ function crmScope<T>(res: Response, slug: string, run: (tx: Transaction, organiz
     return run(tx, organizationId, actor);
   }, options);
 }
-const contactFields = { id: true, name: true, email: true, phone: true } as const;
+const contactFields = { id: true, name: true, email: true, phone: true, kind: true, legalName: true, taxId: true } as const;
 
 crm.get<"/crm/customers", { slug: string }>("/crm/customers", async (req, res) => {
   const { page, q } = validate(crmQuery, req.query, "Revisá la búsqueda.");

@@ -1,0 +1,1187 @@
+WEBVTT
+
+1
+00:00:00.467 --> 00:00:02.867
+Imagina que estás por cerrar tu negocio.
+
+2
+00:00:02.867 --> 00:00:06.167
+El cajón tiene diez quetzales
+menos de lo que esperabas.
+
+3
+00:00:06.467 --> 00:00:10.088
+¿Falta dinero, o alguien pagó
+una entrega y olvidó anotarla?
+
+4
+00:00:10.667 --> 00:00:14.618
+En la ferretería, la hoja de cálculo
+dice que quedan doce piezas.
+
+5
+00:00:14.900 --> 00:00:19.374
+En el estante hay nueve. Y la otra
+sucursal ya prometió diez a un cliente.
+
+6
+00:00:19.967 --> 00:00:22.920
+En el mostrador, una venta
+quedó apuntada a mano.
+
+7
+00:00:23.200 --> 00:00:27.004
+El cliente dice que ya abonó, pero
+el recibo está en otra carpeta.
+
+8
+00:00:27.600 --> 00:00:32.246
+Con la información repartida, hasta una
+buena semana de ventas deja una duda.
+
+9
+00:00:32.533 --> 00:00:35.112
+Después de pagar la
+mercadería, ¿cuánto quedó?
+
+10
+00:00:35.700 --> 00:00:38.750
+Acompáñame a resolver esas
+preguntas con Cuadrevo,
+
+11
+00:00:38.750 --> 00:00:42.196
+siguiendo una compra desde que
+llega hasta el cierre de caja.
+
+12
+00:00:43.033 --> 00:00:47.293
+Cuadrevo es una plataforma de gestión
+comercial. En esta demostración,
+
+13
+00:00:47.293 --> 00:00:51.474
+vamos a trabajar con un negocio
+ficticio de Guatemala, Botica Laurel.
+
+14
+00:00:51.767 --> 00:00:54.217
+Todos los importes están en quetzales.
+
+15
+00:00:54.800 --> 00:00:57.780
+La sigla SaaS significa
+software como servicio.
+
+16
+00:00:57.780 --> 00:01:00.882
+En la práctica, usas el
+sistema por suscripción.
+
+17
+00:01:01.167 --> 00:01:03.946
+Abres el navegador e ingresas a tu cuenta.
+
+18
+00:01:04.533 --> 00:01:06.943
+Dentro de tu empresa, cada persona encuentra
+
+19
+00:01:06.943 --> 00:01:09.092
+las herramientas que le corresponden.
+
+20
+00:01:09.367 --> 00:01:13.263
+Desde el buscador puedes ir
+directamente a inventario, por ejemplo.
+
+21
+00:01:13.833 --> 00:01:17.758
+Una recepción suma unidades. Una
+venta descuenta las que entregas.
+
+22
+00:01:18.033 --> 00:01:21.213
+Si das crédito, queda un
+saldo asociado al cliente.
+
+23
+00:01:21.213 --> 00:01:23.704
+Cuando paga, el abono reduce esa deuda.
+
+24
+00:01:24.300 --> 00:01:26.340
+Por eso, aquí puedes distinguir lo que
+
+25
+00:01:26.340 --> 00:01:28.819
+vendiste de lo que realmente entró a caja.
+
+26
+00:01:29.667 --> 00:01:32.377
+En una farmacia, dos
+cajas del mismo producto
+
+27
+00:01:32.377 --> 00:01:35.192
+pueden tener fechas de
+vencimiento distintas.
+
+28
+00:01:35.467 --> 00:01:38.814
+Conviene identificar el lote
+que debe salir primero.
+
+29
+00:01:39.400 --> 00:01:42.484
+En una gasolinera, el precio
+de mañana puede cambiar.
+
+30
+00:01:42.767 --> 00:01:47.192
+El despacho de hoy conserva su precio,
+incluso si el cliente paga después.
+
+31
+00:01:47.767 --> 00:01:51.017
+Para una tienda de teléfonos,
+dos equipos iguales se
+
+32
+00:01:51.017 --> 00:01:53.768
+distinguen por su serie
+o su identificador móvil.
+
+33
+00:01:54.067 --> 00:01:56.876
+Los accesorios pueden
+manejarse por cantidad.
+
+34
+00:01:57.467 --> 00:02:00.887
+En ropa, vender una camisa
+azul mediana debe descontar
+
+35
+00:02:00.887 --> 00:02:03.980
+exactamente esa combinación
+de color y talla.
+
+36
+00:02:04.267 --> 00:02:06.526
+La variante tiene su propio código.
+
+37
+00:02:07.100 --> 00:02:10.980
+Una ferretería puede registrar
+el tornillo por unidad y definir
+
+38
+00:02:10.980 --> 00:02:14.548
+una presentación de varias
+piezas con su propio precio.
+
+39
+00:02:15.133 --> 00:02:18.043
+Una distribuidora recibe
+hoy parte de un pedido.
+
+40
+00:02:18.043 --> 00:02:20.712
+La orden permite ver qué falta por recibir.
+
+41
+00:02:21.000 --> 00:02:25.079
+Un mayorista también puede preparar
+una cotización para su cliente.
+
+42
+00:02:25.667 --> 00:02:29.407
+En el comercio minorista, la
+prioridad suele ser cobrar rápido,
+
+43
+00:02:29.407 --> 00:02:32.145
+recuperar un ticket y
+atender una devolución.
+
+44
+00:02:32.733 --> 00:02:36.859
+Una pequeña empresa puede empezar
+con una sucursal y agregar otras.
+
+45
+00:02:37.133 --> 00:02:40.113
+La clave es separar lo
+que todos comparten de lo
+
+46
+00:02:40.113 --> 00:02:42.887
+que cada sector necesita
+validar por su cuenta.
+
+47
+00:02:43.733 --> 00:02:47.123
+Empecemos desde cero. Al crear
+la cuenta, Ana elige el
+
+48
+00:02:47.123 --> 00:02:50.306
+nombre comercial y un
+identificador para su empresa.
+
+49
+00:02:50.600 --> 00:02:54.546
+Al confirmar se crean la sucursal
+principal y su primera caja.
+
+50
+00:02:55.133 --> 00:02:59.785
+En Preparar empresa, Ana elige el tipo
+de negocio y completa los datos legales.
+
+51
+00:03:00.067 --> 00:03:04.007
+Puede guardar cada paso y retomar
+la configuración más tarde.
+
+52
+00:03:04.600 --> 00:03:08.867
+En Configuración, elige Agregar
+sucursal, escribe Jardines y guarda.
+
+53
+00:03:09.167 --> 00:03:13.787
+Ahora puede distinguir las existencias
+de Jardines de las del local principal.
+
+54
+00:03:14.367 --> 00:03:18.739
+Aquí decide a quién invitar para vender
+y a quién para recibir mercadería.
+
+55
+00:03:19.033 --> 00:03:23.166
+Cada persona acepta la invitación
+con su propia cuenta verificada.
+
+56
+00:03:23.733 --> 00:03:28.329
+En Suscripción puede revisar el plan
+solicitado, su contrato y el consumo.
+
+57
+00:03:28.600 --> 00:03:32.577
+Pedir un cambio de plan y tenerlo
+activo son dos pasos distintos.
+
+58
+00:03:33.167 --> 00:03:37.271
+Antes de vender, Ana abre Catálogo
+y registra una venda elástica.
+
+59
+00:03:37.567 --> 00:03:40.407
+Fija el precio en cuarenta
+quetzales y el mínimo en
+
+60
+00:03:40.407 --> 00:03:43.563
+cuatro unidades. Veamos
+cómo se utiliza esa ficha.
+
+61
+00:03:44.400 --> 00:03:49.103
+El código permite encontrar la venda
+aunque varias tengan nombres parecidos.
+
+62
+00:03:49.400 --> 00:03:53.410
+La categoría agrupa artículos
+relacionados. Si cambia el precio,
+
+63
+00:03:53.410 --> 00:03:57.123
+podemos editar la ficha y
+conservar el historial de ventas.
+
+64
+00:03:57.700 --> 00:03:59.810
+Si ya tienes una hoja de cálculo,
+
+65
+00:03:59.810 --> 00:04:03.521
+puedes importar el catálogo
+desde Excel o un archivo CSV.
+
+66
+00:04:03.800 --> 00:04:06.610
+Revisamos la vista previa
+antes de confirmar.
+
+67
+00:04:06.610 --> 00:04:08.928
+Así entran ocho botiquines de viaje.
+
+68
+00:04:09.500 --> 00:04:12.140
+Pasemos a Compras. Guardamos el nombre del
+
+69
+00:04:12.140 --> 00:04:14.510
+proveedor y sus condiciones comerciales.
+
+70
+00:04:14.800 --> 00:04:17.620
+La próxima vez podremos
+elegirlo del directorio,
+
+71
+00:04:17.620 --> 00:04:19.554
+sin volver a escribir sus datos.
+
+72
+00:04:20.133 --> 00:04:22.753
+Cuando hacemos un pedido, una orden permite
+
+73
+00:04:22.753 --> 00:04:25.357
+registrar cantidades y costos estimados.
+
+74
+00:04:25.633 --> 00:04:30.358
+Podemos aprobarla, marcarla como enviada
+y recibir la mercancía por partes.
+
+75
+00:04:30.933 --> 00:04:33.543
+Hoy ya tenemos la entrega en el mostrador.
+
+76
+00:04:33.543 --> 00:04:37.530
+La recibimos directamente con su
+documento, lote y vencimiento.
+
+77
+00:04:37.800 --> 00:04:41.170
+Doce vendas a veinticuatro
+quetzales suman doscientos
+
+78
+00:04:41.170 --> 00:04:43.892
+ochenta y ocho. El costo queda registrado.
+
+79
+00:04:44.467 --> 00:04:47.997
+Abrimos Inventario y ahí están
+las doce vendas. Al pulsar el
+
+80
+00:04:47.997 --> 00:04:51.895
+código del lote, aparece la
+compra que explica esa cantidad.
+
+81
+00:04:52.167 --> 00:04:55.120
+Podemos buscar por
+producto, código o sucursal.
+
+82
+00:04:55.700 --> 00:04:58.110
+La etiqueta naranja indica que este lote
+
+83
+00:04:58.110 --> 00:05:00.729
+vence dentro de los próximos treinta días.
+
+84
+00:05:01.000 --> 00:05:05.749
+Al vender, el sistema utiliza primero
+las unidades elegibles que vencen antes.
+
+85
+00:05:06.333 --> 00:05:09.013
+Si el conteo físico difiere, registramos la
+
+86
+00:05:09.013 --> 00:05:11.537
+cantidad contada y el motivo del ajuste.
+
+87
+00:05:11.833 --> 00:05:14.103
+Si hay dudas sobre el estado del producto,
+
+88
+00:05:14.103 --> 00:05:17.288
+podemos dejar el lote en
+cuarentena para impedir su venta.
+
+89
+00:05:17.867 --> 00:05:20.757
+Supongamos que Jardines
+necesita tres vendas.
+
+90
+00:05:20.757 --> 00:05:23.139
+Este formulario prepara el despacho.
+
+91
+00:05:23.433 --> 00:05:27.393
+En destino se confirma lo recibido
+y se explican las diferencias.
+
+92
+00:05:27.393 --> 00:05:31.379
+En el historial de inventario
+podemos investigar cada movimiento.
+
+93
+00:05:31.967 --> 00:05:34.407
+Para cobrar, elegimos sucursal y caja.
+
+94
+00:05:34.407 --> 00:05:37.587
+Abrimos el turno con cien
+quetzales para dar cambio.
+
+95
+00:05:37.867 --> 00:05:42.146
+Ese fondo forma parte del efectivo
+esperado, pero no cuenta como venta.
+
+96
+00:05:42.733 --> 00:05:46.654
+Si hay varios mostradores, cada
+caja puede tener su propio turno.
+
+97
+00:05:46.933 --> 00:05:49.973
+Al registrar las entradas
+y los retiros de efectivo,
+
+98
+00:05:49.973 --> 00:05:53.130
+el equipo deja constancia
+de por qué cambió el saldo.
+
+99
+00:05:53.700 --> 00:05:56.190
+En el punto de venta buscamos la venda por
+
+100
+00:05:56.190 --> 00:05:58.597
+nombre o código y la añadimos al carrito.
+
+101
+00:05:58.867 --> 00:06:01.956
+También funciona un lector
+que escriba como un teclado.
+
+102
+00:06:02.533 --> 00:06:05.073
+Revisamos cantidad y precio. Un descuento
+
+103
+00:06:05.073 --> 00:06:07.530
+requiere autorización del propietario.
+
+104
+00:06:07.800 --> 00:06:12.390
+Si el cliente combina medios de pago,
+los importes deben cubrir el total.
+
+105
+00:06:12.390 --> 00:06:15.920
+Para tarjeta o transferencia
+registramos la referencia.
+
+106
+00:06:16.500 --> 00:06:21.076
+Aquí paga con cincuenta. Al confirmar,
+el ticket indica diez de cambio.
+
+107
+00:06:21.367 --> 00:06:24.357
+Podemos imprimir el comprobante
+interno o enviarlo
+
+108
+00:06:24.357 --> 00:06:26.987
+por correo si el servicio está configurado.
+
+109
+00:06:27.567 --> 00:06:30.795
+Si vuelve el comprador, buscamos
+la venta en el historial.
+
+110
+00:06:31.067 --> 00:06:34.517
+El propietario puede registrar
+una devolución en efectivo,
+
+111
+00:06:34.517 --> 00:06:38.996
+total o parcial, dentro de las cantidades
+que todavía se pueden devolver.
+
+112
+00:06:39.567 --> 00:06:43.627
+Ahora llega un cliente habitual.
+En Cuentas por cobrar registramos
+
+113
+00:06:43.627 --> 00:06:47.042
+a Clínica Roble y fijamos un
+límite de trescientos quetzales.
+
+114
+00:06:47.333 --> 00:06:50.981
+El crédito disponible se
+calcula considerando su deuda.
+
+115
+00:06:51.567 --> 00:06:54.577
+La clínica se lleva un
+botiquín. Elegimos crédito,
+
+116
+00:06:54.577 --> 00:06:57.096
+seleccionamos al cliente y confirmamos.
+
+117
+00:06:57.367 --> 00:07:02.212
+La venta suma sesenta quetzales, aunque
+todavía no recibimos efectivo por ella.
+
+118
+00:07:02.800 --> 00:07:07.221
+Abrimos el estado de cuenta y registramos
+un abono de veinte en efectivo.
+
+119
+00:07:07.500 --> 00:07:10.540
+Se aplica primero a los
+vencimientos más próximos.
+
+120
+00:07:10.540 --> 00:07:14.499
+Quedan cuarenta por cobrar y el
+pago entra en caja una sola vez.
+
+121
+00:07:15.067 --> 00:07:18.557
+Ana paga diez quetzales por
+una entrega. Como propietaria,
+
+122
+00:07:18.557 --> 00:07:22.037
+registra categoría, descripción,
+importe y medio de pago.
+
+123
+00:07:22.333 --> 00:07:26.509
+Al elegir efectivo, la caja abierta
+descuenta esos diez quetzales.
+
+124
+00:07:27.100 --> 00:07:30.310
+Pasemos al seguimiento
+comercial. En el directorio de
+
+125
+00:07:30.310 --> 00:07:33.691
+clientes podemos crear
+contactos y consultar su perfil.
+
+126
+00:07:33.967 --> 00:07:38.496
+En la ficha de la clínica vemos la compra
+reciente y cuánto sigue pendiente.
+
+127
+00:07:39.067 --> 00:07:42.487
+La clínica pregunta por dos
+botiquines más. Dejamos una
+
+128
+00:07:42.487 --> 00:07:46.120
+tarea para confirmar la entrega
+y abrimos una oportunidad.
+
+129
+00:07:46.400 --> 00:07:49.929
+El tablero permite ver en qué
+etapa va cada negociación.
+
+130
+00:07:50.500 --> 00:07:53.510
+Elegimos el cliente,
+vinculamos la oportunidad,
+
+131
+00:07:53.510 --> 00:07:56.705
+indicamos la cantidad y
+fijamos una fecha de validez.
+
+132
+00:07:57.000 --> 00:08:01.771
+Al emitir la cotización podemos
+imprimirla o compartir un enlace temporal.
+
+133
+00:08:02.367 --> 00:08:05.948
+Si el cliente acepta, guardamos
+evidencia de su decisión.
+
+134
+00:08:06.233 --> 00:08:10.603
+Para convertir la propuesta en venta
+en efectivo necesitamos una caja
+
+135
+00:08:10.603 --> 00:08:14.549
+abierta. La dejamos pendiente de
+cobro, fuera de las ventas de hoy.
+
+136
+00:08:15.133 --> 00:08:18.143
+Con un número autorizado
+y conectado, la bandeja
+
+137
+00:08:18.143 --> 00:08:21.582
+permite asignar conversaciones
+y dejar notas internas.
+
+138
+00:08:21.867 --> 00:08:25.037
+Antes de responder hay que
+revisar el consentimiento y
+
+139
+00:08:25.037 --> 00:08:28.387
+la ventana de atención. Aquí
+no hay un número vinculado.
+
+140
+00:08:28.967 --> 00:08:32.407
+Este es el agente comercial
+supervisado. Publicamos una
+
+141
+00:08:32.407 --> 00:08:35.988
+versión de prueba y pedimos
+dos botiquines en el simulador.
+
+142
+00:08:36.267 --> 00:08:40.367
+El sistema consulta el catálogo
+y calcula ciento veinte quetzales,
+
+143
+00:08:40.367 --> 00:08:43.412
+sin emitir otra cotización
+ni reservar unidades.
+
+144
+00:08:44.000 --> 00:08:46.560
+En una conversación habilitada, una persona
+
+145
+00:08:46.560 --> 00:08:49.371
+revisa la propuesta y
+puede tomar el control.
+
+146
+00:08:49.667 --> 00:08:54.372
+Desde aquí también se puede pausar al
+agente o recuperar una versión anterior.
+
+147
+00:08:54.967 --> 00:08:57.567
+Veamos el módulo de estaciones. Fijamos el
+
+148
+00:08:57.567 --> 00:09:00.109
+precio por galón y la fecha de vigencia.
+
+149
+00:09:00.400 --> 00:09:03.430
+Al ingresar diez galones
+a treinta y dos quetzales,
+
+150
+00:09:03.430 --> 00:09:06.704
+vemos el total de trescientos
+veinte antes de guardar.
+
+151
+00:09:07.300 --> 00:09:10.100
+El cierre físico compara
+las lecturas de tanques
+
+152
+00:09:10.100 --> 00:09:12.774
+y surtidores con los
+movimientos registrados.
+
+153
+00:09:13.067 --> 00:09:15.537
+La caja de estación se concilia aparte.
+
+154
+00:09:15.537 --> 00:09:19.087
+Las ventas a crédito comparten
+cartera con el comercio.
+
+155
+00:09:19.667 --> 00:09:22.337
+En Facturación se configura
+el establecimiento
+
+156
+00:09:22.337 --> 00:09:25.191
+para preparar documentos
+electrónicos de prueba.
+
+157
+00:09:25.467 --> 00:09:29.657
+Integraciones permite revisar
+conexiones y pagos de la suscripción.
+
+158
+00:09:29.657 --> 00:09:34.334
+Aquí es importante distinguir un ticket
+interno de una factura certificada.
+
+159
+00:09:34.933 --> 00:09:38.758
+En Actividad revisamos los avisos
+y marcamos los que ya leímos.
+
+160
+00:09:39.033 --> 00:09:43.363
+Si necesitamos ayuda, desde Soporte
+podemos describir una incidencia
+
+161
+00:09:43.363 --> 00:09:47.204
+y consultar su estado. También
+hay guías en el centro de ayuda.
+
+162
+00:09:48.067 --> 00:09:52.112
+Volvamos al mostrador de Ana. Vamos
+a reconstruir el día en orden.
+
+163
+00:09:52.400 --> 00:09:56.284
+Intenta calcular cuánto efectivo
+debería encontrar al cerrar.
+
+164
+00:09:56.867 --> 00:10:00.247
+La persona encargada de caja
+comienza con cien quetzales.
+
+165
+00:10:00.247 --> 00:10:03.387
+Por ahora, todo ese dinero
+es fondo para dar cambio.
+
+166
+00:10:03.967 --> 00:10:06.357
+Había ocho botiquines. Con la recepción de
+
+167
+00:10:06.357 --> 00:10:09.491
+doce vendas, el local
+tiene veinte artículos.
+
+168
+00:10:09.767 --> 00:10:13.970
+Registrar la recepción por sí solo
+no retira dinero de este cajón.
+
+169
+00:10:14.567 --> 00:10:18.587
+En la primera venta entran cincuenta
+quetzales y salen diez de cambio.
+
+170
+00:10:18.867 --> 00:10:22.096
+El cajón sube a ciento
+cuarenta. Quedan once vendas.
+
+171
+00:10:22.667 --> 00:10:25.037
+La clínica lleva un botiquín a crédito.
+
+172
+00:10:25.037 --> 00:10:27.719
+Las ventas del día ya suman cien quetzales.
+
+173
+00:10:28.000 --> 00:10:30.729
+¿Cuánto hay en caja?
+Todavía ciento cuarenta.
+
+174
+00:10:31.300 --> 00:10:34.290
+Más tarde, la clínica
+abona veinte en efectivo.
+
+175
+00:10:34.290 --> 00:10:36.897
+Ahora sí tenemos ciento sesenta en caja.
+
+176
+00:10:37.167 --> 00:10:40.888
+La deuda baja a cuarenta. La
+venta ya estaba registrada.
+
+177
+00:10:41.467 --> 00:10:45.212
+¿Recuerdas los diez quetzales
+que parecían faltar al principio?
+
+178
+00:10:45.500 --> 00:10:47.820
+Fueron para mensajería. Al registrar el
+
+179
+00:10:47.820 --> 00:10:50.679
+gasto vemos exactamente por qué salieron.
+
+180
+00:10:51.267 --> 00:10:54.767
+Quedan once vendas y siete
+botiquines. Contamos ciento
+
+181
+00:10:54.767 --> 00:10:58.653
+cincuenta quetzales, ingresamos
+el monto y guardamos el arqueo.
+
+182
+00:10:58.933 --> 00:11:01.693
+El efectivo coincide. Si hubiera diferencia,
+
+183
+00:11:01.693 --> 00:11:04.280
+el propietario tendría que justificarla.
+
+184
+00:11:04.867 --> 00:11:07.997
+Ana termina con tres cifras
+distintas. Vendió cien,
+
+185
+00:11:07.997 --> 00:11:11.112
+le deben cuarenta y hay
+ciento cincuenta en caja.
+
+186
+00:11:11.400 --> 00:11:14.327
+Cada cifra responde una pregunta diferente.
+
+187
+00:11:15.167 --> 00:11:19.037
+Para calcular el margen bruto,
+restamos el costo de lo vendido.
+
+188
+00:11:19.333 --> 00:11:22.793
+La venda costó veinticuatro
+y el botiquín treinta y cinco.
+
+189
+00:11:22.793 --> 00:11:26.980
+De los cien quetzales vendidos quedan
+cuarenta y uno de margen bruto.
+
+190
+00:11:27.567 --> 00:11:30.237
+Todavía faltaría considerar mensajería y
+
+191
+00:11:30.237 --> 00:11:32.730
+otros gastos para hablar de ganancia final.
+
+192
+00:11:33.000 --> 00:11:36.470
+Cuando faltan costos, el
+reporte muestra el margen como
+
+193
+00:11:36.470 --> 00:11:40.050
+incompleto. Podemos exportar
+los datos para revisarlos.
+
+194
+00:11:40.633 --> 00:11:43.263
+En Analytics elegimos fechas y sucursales.
+
+195
+00:11:43.263 --> 00:11:47.151
+Podemos comparar con el período
+anterior o con el año pasado.
+
+196
+00:11:47.433 --> 00:11:49.763
+Esta empresa acaba de empezar, así que aún
+
+197
+00:11:49.763 --> 00:11:52.380
+no tiene una historia de ventas comparable.
+
+198
+00:11:52.967 --> 00:11:55.657
+Agrupemos por producto. El botiquín aportó
+
+199
+00:11:55.657 --> 00:11:58.066
+sesenta quetzales y la venda cuarenta.
+
+200
+00:11:58.333 --> 00:12:03.031
+Se vendió una unidad de cada uno. El
+mayor importe se explica por el precio.
+
+201
+00:12:03.600 --> 00:12:07.929
+El detalle de cartera muestra quién
+concentra la deuda a la fecha de corte.
+
+202
+00:12:08.200 --> 00:12:10.590
+Aquí solo figura la clínica. Ana puede abrir
+
+203
+00:12:10.590 --> 00:12:13.171
+su estado de cuenta antes de llamarla.
+
+204
+00:12:13.767 --> 00:12:16.763
+El inventario, en cambio,
+refleja lo que hay ahora.
+
+205
+00:12:17.033 --> 00:12:20.673
+Antes de comprar más vendas,
+Ana puede revisar las once que
+
+206
+00:12:20.673 --> 00:12:24.005
+vencen pronto y preguntar si
+Jardines necesita algunas.
+
+207
+00:12:24.600 --> 00:12:28.750
+Con los permisos adecuados, puede
+guardar un panel con las métricas que
+
+208
+00:12:28.750 --> 00:12:32.824
+revisa cada semana y programar un
+reporte para consultarlo después.
+
+209
+00:12:33.400 --> 00:12:38.024
+Intelligence permite preguntar por datos
+agregados con una cuota de consultas.
+
+210
+00:12:38.300 --> 00:12:41.690
+El asistente de catálogo
+consulta precios y existencias.
+
+211
+00:12:41.690 --> 00:12:45.210
+Ambos requieren configuración.
+Aquí no hay un proveedor
+
+212
+00:12:45.210 --> 00:12:48.123
+conectado, así que las
+conclusiones son nuestras.
+
+213
+00:12:48.967 --> 00:12:52.767
+Cada integrante accede con su
+propia cuenta. Cuadrevo admite
+
+214
+00:12:52.767 --> 00:12:56.077
+verificación de correo,
+recuperación de contraseña y un
+
+215
+00:12:56.077 --> 00:12:59.569
+segundo factor mediante una
+aplicación de autenticación.
+
+216
+00:13:00.167 --> 00:13:02.567
+El propietario administra los accesos.
+
+217
+00:13:02.567 --> 00:13:06.115
+Inventario puede recibir
+compras y ajustar existencias.
+
+218
+00:13:06.400 --> 00:13:09.480
+Caja puede registrar ventas
+y abonos, pero no cambiar el
+
+219
+00:13:09.480 --> 00:13:12.948
+precio de un artículo ni
+ampliar un límite de crédito.
+
+220
+00:13:13.533 --> 00:13:17.738
+El propietario puede limitar a qué
+sucursales accede cada colaborador.
+
+221
+00:13:18.033 --> 00:13:21.293
+El servidor comprueba los
+permisos y la base de datos
+
+222
+00:13:21.293 --> 00:13:24.726
+aplica reglas para separar la
+información de cada empresa.
+
+223
+00:13:25.300 --> 00:13:27.800
+Para investigar una diferencia, revisamos
+
+224
+00:13:27.800 --> 00:13:30.068
+los avisos y el historial de movimientos.
+
+225
+00:13:30.367 --> 00:13:33.657
+La consola de administración
+de la plataforma tiene
+
+226
+00:13:33.657 --> 00:13:36.746
+roles separados y exige
+autenticación multifactor.
+
+227
+00:13:37.600 --> 00:13:41.300
+Antes de elegir, conviene revisar
+tres cosas. Qué incluye el plan,
+
+228
+00:13:41.300 --> 00:13:45.079
+qué módulos están activos y qué
+proveedores deben conectarse.
+
+229
+00:13:45.367 --> 00:13:49.967
+El primer piloto web se concentra en
+la operación con comprobantes internos.
+
+230
+00:13:50.567 --> 00:13:53.927
+La facturación electrónica
+con Digifact está en pruebas.
+
+231
+00:13:53.927 --> 00:13:58.180
+Los cobros de suscripción con Recurrente
+requieren validación externa.
+
+232
+00:13:58.467 --> 00:14:02.057
+El piloto inicial excluye
+facturación electrónica, WhatsApp,
+
+233
+00:14:02.057 --> 00:14:05.246
+el agente y el análisis
+con inteligencia artificial.
+
+234
+00:14:05.833 --> 00:14:09.053
+En farmacia, el control de
+lotes no cubre recetas ni
+
+235
+00:14:09.053 --> 00:14:12.132
+la gestión regulatoria de
+medicamentos controlados.
+
+236
+00:14:12.400 --> 00:14:16.675
+En estaciones, el registro de lecturas
+tampoco controla los surtidores.
+
+237
+00:14:17.267 --> 00:14:20.437
+Si necesitas listas especiales
+de precios por mayor,
+
+238
+00:14:20.437 --> 00:14:24.257
+garantías de equipos, cuentas
+por pagar o contabilidad fiscal
+
+239
+00:14:24.257 --> 00:14:27.514
+completa, conviene prever
+soluciones complementarias.
+
+240
+00:14:28.100 --> 00:14:31.320
+Esta es la web en pantalla
+pequeña. También existe un
+
+241
+00:14:31.320 --> 00:14:34.972
+cliente móvil con consultas
+y ventas en efectivo exacto.
+
+242
+00:14:35.267 --> 00:14:38.327
+Siguen pendientes las
+pruebas en dispositivos y la
+
+243
+00:14:38.327 --> 00:14:41.745
+publicación en tiendas. Para
+vender se necesita conexión.
+
+244
+00:14:42.600 --> 00:14:46.590
+Empezamos con una diferencia de diez
+quetzales. Al seguir la compra,
+
+245
+00:14:46.590 --> 00:14:50.573
+la venta, el abono y el gasto,
+pudimos explicar cada movimiento.
+
+246
+00:14:51.167 --> 00:14:53.837
+Para saber si Cuadrevo encaja en tu empresa,
+
+247
+00:14:53.837 --> 00:14:56.570
+elige una operación que te cueste controlar.
+
+248
+00:14:56.867 --> 00:15:00.744
+Solicita una demostración y recórrela
+con el equipo, paso a paso.
+
+249
+00:15:01.333 --> 00:15:04.528
+Cuadrevo. El control de tu
+negocio, en un solo lugar.

@@ -3,6 +3,7 @@ import express from "express";
 import { db, type Transaction } from "@operia/database";
 import { planOptions } from "@operia/contracts";
 import { Webhook } from "svix";
+import { webPilotEnabled } from "../pilot";
 import { ApiError } from "../workspace";
 import { scoped } from "./context";
 import { recurrenteGateway as gateway } from "./provider";
@@ -12,6 +13,7 @@ const lifecycle = new Set(["subscription.create", "subscription.cancel", "subscr
   "subscription.reactivate", "subscription.update", "subscription.past_due", "intent.succeeded", "intent.failed", "refund.create"]);
 
 export function liveBillingKey() {
+  if (webPilotEnabled()) return null;
   const key = process.env.OPERIA_RECURRENTE_LIVE_KEY;
   return process.env.OPERIA_LIVE_BILLING === "true" && key?.startsWith("sk_live_") && process.env.OPERIA_RECURRENTE_LIVE_WEBHOOK_SECRET ? key : null;
 }
@@ -26,6 +28,14 @@ liveBilling.get<"/integrations/billing/live", { slug: string }>("/integrations/b
   res.json({ enabled: !!liveBillingKey(), subscription });
 });
 
+liveBilling.get<"/integrations/billing/live/payments", { slug: string }>("/integrations/billing/live/payments", async (req, res) => {
+  const payments = await scoped(res, req.params.slug, (tx, organizationId) => tx.billingPayment.findMany({
+    where: { organizationId }, select: { intentId: true, amountCents: true, currency: true, receivedAt: true },
+    orderBy: [{ receivedAt: "desc" }, { intentId: "desc" }], take: 50,
+  }), { owner: true });
+  res.setHeader("Cache-Control", "no-store").json({ payments });
+});
+
 liveBilling.post<"/integrations/billing/live/start", { slug: string }>("/integrations/billing/live/start", async (req, res) => {
   const key = liveBillingKey();
   if (!key) throw new ApiError(503, "La facturación real todavía no está configurada.");
@@ -35,9 +45,10 @@ liveBilling.post<"/integrations/billing/live/start", { slug: string }>("/integra
     const prior = await tx.liveSubscription.findUnique({ where: { organizationId } });
     if (prior) return { record: prior, created: false };
     const profile = await tx.workspaceProfile.findUnique({ where: { organizationId }, select: { requestedPlan: true } });
-    const plan = planOptions.find((entry) => entry.id === profile?.requestedPlan) ?? planOptions[0];
+    const selected = planOptions.find((entry) => entry.id === profile?.requestedPlan) ?? planOptions[0];
+    const plan = await tx.saasPlanVersion.findFirstOrThrow({ where: { plan: selected.id }, orderBy: { version: "desc" } });
     const record = await tx.liveSubscription.create({
-      data: { organizationId, attemptId: randomUUID(), plan: plan.id, amountCents: plan.cents, state: "REQUESTED" },
+      data: { organizationId, attemptId: randomUUID(), plan: plan.plan, planVersion: plan.version, branchLimit: plan.branchLimit, amountCents: plan.amountCents, state: "REQUESTED" },
     });
     return { record, created: true };
   }, { owner: true, write: true });
@@ -47,7 +58,7 @@ liveBilling.post<"/integrations/billing/live/start", { slug: string }>("/integra
   }
   try {
     const checkout = await gateway("checkouts", key, {
-      items: [{ name: `Operia ${attempt.record.plan}`, currency: "GTQ", amount_in_cents: attempt.record.amountCents, quantity: 1,
+      items: [{ name: `Cuadrevo ${attempt.record.plan}`, currency: "GTQ", amount_in_cents: attempt.record.amountCents, quantity: 1,
         charge_type: "recurring", billing_interval: "month", billing_interval_count: 1 }],
       metadata: { operia_attempt: attempt.record.attemptId },
     });
@@ -107,8 +118,11 @@ liveBillingWebhook.post("/", express.raw({ type: "application/json", limit: "128
     res.status(202).json({ accepted: false }); return;
   }
   const firstPayment = !tracked.subscriptionId;
-  if (firstPayment && (type !== "intent.succeeded" || event.status !== "succeeded" || event.checkout?.live_mode !== true
-    || event.currency !== "GTQ" || event.amount_in_cents !== tracked.amountCents)) {
+  const paidIntent = type === "intent.succeeded" && event.status === "succeeded" && event.checkout?.live_mode === true
+    && event.checkout.id === tracked.checkoutId && event.currency === "GTQ" && Number.isSafeInteger(event.amount_in_cents)
+    && event.amount_in_cents! > 0 && event.amount_in_cents! <= 2_147_483_647
+    && typeof event.id === "string" && /^in_[A-Za-z0-9]{1,100}$/.test(event.id);
+  if (firstPayment && (!paidIntent || event.amount_in_cents !== tracked.amountCents)) {
     res.status(202).json({ accepted: false }); return;
   }
   const observed = new Date();
@@ -120,8 +134,8 @@ liveBillingWebhook.post("/", express.raw({ type: "application/json", limit: "128
   const ends = typeof details.current_period_end === "string" ? new Date(details.current_period_end) : null;
   if ((ends && !Number.isFinite(ends.getTime())) || (details.status === "active" && !ends)) throw new ApiError(502, "La suscripción no indica un período válido.");
   const [result] = await db.$queryRaw<{ accepted: boolean }[]>`
-    SELECT operia_reconcile_live_subscription(${delivery}, ${tracked.checkoutId}, ${subscriptionId}, ${details.status},
-      ${ends}, ${observed}, ${firstPayment ? tracked.amountCents : null}::int) AS accepted
+    SELECT operia_reconcile_billing_event(${delivery}, ${tracked.checkoutId}, ${subscriptionId}, ${details.status},
+      ${ends}, ${observed}, ${firstPayment ? tracked.amountCents : null}::int, ${paidIntent ? event.id! : null}, ${paidIntent ? event.amount_in_cents! : null}::int) AS accepted
   `;
   res.status(result?.accepted ? 200 : 202).json({ accepted: !!result?.accepted });
 });

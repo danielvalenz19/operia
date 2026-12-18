@@ -1,0 +1,2394 @@
+[
+ {
+  "n": 0,
+  "chapter": 1,
+  "title": "El problema empresarial",
+  "head": "¿Faltan diez quetzales?",
+  "sub": "Caja · Cierre del día",
+  "shots": [
+   "!0"
+  ],
+  "marks": [
+   0
+  ],
+  "phrases": [
+   [
+    14,
+    186,
+    "recursos/voz/00-0.wav"
+   ],
+   [
+    194,
+    303,
+    "recursos/voz/00-1.wav"
+   ]
+  ],
+  "start": 0,
+  "end": 314,
+  "first": true
+ },
+ {
+  "n": 1,
+  "chapter": 1,
+  "title": "El problema empresarial",
+  "head": "Dos cifras distintas",
+  "sub": "Bodega · 12 en la hoja · 9 en el estante",
+  "shots": [
+   "!5"
+  ],
+  "marks": [
+   314
+  ],
+  "phrases": [
+   [
+    320,
+    439,
+    "recursos/voz/01-0.wav"
+   ],
+   [
+    447,
+    582,
+    "recursos/voz/01-1.wav"
+   ]
+  ],
+  "start": 314,
+  "end": 593,
+  "first": false
+ },
+ {
+  "n": 2,
+  "chapter": 1,
+  "title": "El problema empresarial",
+  "head": "¿Quién pagó?",
+  "sub": "Ventas · Un abono sin aplicar",
+  "shots": [
+   "!4"
+  ],
+  "marks": [
+   593
+  ],
+  "phrases": [
+   [
+    599,
+    688,
+    "recursos/voz/02-0.wav"
+   ],
+   [
+    696,
+    811,
+    "recursos/voz/02-1.wav"
+   ]
+  ],
+  "start": 593,
+  "end": 822,
+  "first": false
+ },
+ {
+  "n": 3,
+  "chapter": 1,
+  "title": "El problema empresarial",
+  "head": "¿Cuánto quedó?",
+  "sub": "Gerencia · Costos pendientes",
+  "shots": [
+   "!3"
+  ],
+  "marks": [
+   822
+  ],
+  "phrases": [
+   [
+    828,
+    968,
+    "recursos/voz/03-0.wav"
+   ],
+   [
+    976,
+    1054,
+    "recursos/voz/03-1.wav"
+   ]
+  ],
+  "start": 822,
+  "end": 1065,
+  "first": false
+ },
+ {
+  "n": 4,
+  "chapter": 1,
+  "title": "El problema empresarial",
+  "head": "Cuadrevo",
+  "sub": "Una operación conectada",
+  "shots": [
+   "net"
+  ],
+  "marks": [
+   1065
+  ],
+  "phrases": [
+   [
+    1071,
+    1266,
+    "recursos/voz/04-0.wav"
+   ]
+  ],
+  "start": 1065,
+  "end": 1277,
+  "first": false
+ },
+ {
+  "n": 5,
+  "chapter": 2,
+  "title": "Qué es Cuadrevo",
+  "head": "Una vista de la operación",
+  "sub": "Botica Laurel · Ejemplo ficticio",
+  "shots": [
+   "inicio"
+  ],
+  "marks": [
+   1277
+  ],
+  "phrases": [
+   [
+    1291,
+    1545,
+    "recursos/voz/05-0.wav"
+   ],
+   [
+    1553,
+    1627,
+    "recursos/voz/05-1.wav"
+   ]
+  ],
+  "start": 1277,
+  "end": 1638,
+  "first": true
+ },
+ {
+  "n": 6,
+  "chapter": 2,
+  "title": "Qué es Cuadrevo",
+  "head": "Acceso por internet",
+  "sub": "Software como servicio",
+  "shots": [
+   "acceso"
+  ],
+  "marks": [
+   1638
+  ],
+  "phrases": [
+   [
+    1644,
+    1827,
+    "recursos/voz/06-0.wav"
+   ],
+   [
+    1835,
+    1919,
+    "recursos/voz/06-1.wav"
+   ]
+  ],
+  "start": 1638,
+  "end": 1930,
+  "first": false
+ },
+ {
+  "n": 7,
+  "chapter": 2,
+  "title": "Qué es Cuadrevo",
+  "head": "Un espacio por empresa",
+  "sub": "Buscar módulo",
+  "shots": [
+   "buscar",
+   "lotes"
+  ],
+  "marks": [
+   1930,
+   2078
+  ],
+  "phrases": [
+   [
+    1936,
+    2073,
+    "recursos/voz/07-0.wav"
+   ],
+   [
+    2081,
+    2198,
+    "recursos/voz/07-1.wav"
+   ]
+  ],
+  "start": 1930,
+  "end": 2209,
+  "first": false
+ },
+ {
+  "n": 8,
+  "chapter": 2,
+  "title": "Qué es Cuadrevo",
+  "head": "La ruta de una venta",
+  "sub": "Compra · Inventario · Venta · Cobro",
+  "shots": [
+   "flow"
+  ],
+  "marks": [
+   2209
+  ],
+  "phrases": [
+   [
+    2215,
+    2333,
+    "recursos/voz/08-0.wav"
+   ],
+   [
+    2341,
+    2512,
+    "recursos/voz/08-1.wav"
+   ]
+  ],
+  "start": 2209,
+  "end": 2523,
+  "first": false
+ },
+ {
+  "n": 9,
+  "chapter": 2,
+  "title": "Qué es Cuadrevo",
+  "head": "Ventas y cobros",
+  "sub": "Dos preguntas diferentes",
+  "shots": [
+   "inicio",
+   "margen"
+  ],
+  "marks": [
+   2523,
+   2599
+  ],
+  "phrases": [
+   [
+    2529,
+    2665,
+    "recursos/voz/09-0.wav"
+   ]
+  ],
+  "start": 2523,
+  "end": 2676,
+  "first": false
+ },
+ {
+  "n": 10,
+  "chapter": 3,
+  "title": "Negocios y sectores",
+  "head": "Farmacias",
+  "sub": "Lotes y vencimientos",
+  "shots": [
+   "@0"
+  ],
+  "marks": [
+   2676
+  ],
+  "phrases": [
+   [
+    2690,
+    2856,
+    "recursos/voz/10-0.wav"
+   ],
+   [
+    2864,
+    2965,
+    "recursos/voz/10-1.wav"
+   ]
+  ],
+  "start": 2676,
+  "end": 2976,
+  "first": true
+ },
+ {
+  "n": 11,
+  "chapter": 3,
+  "title": "Negocios y sectores",
+  "head": "Gasolineras",
+  "sub": "Precio diario por galón",
+  "shots": [
+   "@1"
+  ],
+  "marks": [
+   2976
+  ],
+  "phrases": [
+   [
+    2982,
+    3075,
+    "recursos/voz/11-0.wav"
+   ],
+   [
+    3083,
+    3216,
+    "recursos/voz/11-1.wav"
+   ]
+  ],
+  "start": 2976,
+  "end": 3227,
+  "first": false
+ },
+ {
+  "n": 12,
+  "chapter": 3,
+  "title": "Negocios y sectores",
+  "head": "Tecnología",
+  "sub": "Series e IMEI",
+  "shots": [
+   "@2"
+  ],
+  "marks": [
+   3227
+  ],
+  "phrases": [
+   [
+    3233,
+    3414,
+    "recursos/voz/12-0.wav"
+   ],
+   [
+    3422,
+    3507,
+    "recursos/voz/12-1.wav"
+   ]
+  ],
+  "start": 3227,
+  "end": 3518,
+  "first": false
+ },
+ {
+  "n": 13,
+  "chapter": 3,
+  "title": "Negocios y sectores",
+  "head": "Ropa y accesorios",
+  "sub": "Color · Talla · Precio",
+  "shots": [
+   "@6"
+  ],
+  "marks": [
+   3518
+  ],
+  "phrases": [
+   [
+    3524,
+    3720,
+    "recursos/voz/13-0.wav"
+   ],
+   [
+    3728,
+    3796,
+    "recursos/voz/13-1.wav"
+   ]
+  ],
+  "start": 3518,
+  "end": 3807,
+  "first": false
+ },
+ {
+  "n": 14,
+  "chapter": 3,
+  "title": "Negocios y sectores",
+  "head": "Ferreterías",
+  "sub": "Unidades y presentaciones",
+  "shots": [
+   "@5"
+  ],
+  "marks": [
+   3807
+  ],
+  "phrases": [
+   [
+    3813,
+    4037,
+    "recursos/voz/14-0.wav"
+   ]
+  ],
+  "start": 3807,
+  "end": 4048,
+  "first": false
+ },
+ {
+  "n": 15,
+  "chapter": 3,
+  "title": "Negocios y sectores",
+  "head": "Distribución",
+  "sub": "Pedidos y entregas parciales",
+  "shots": [
+   "@3"
+  ],
+  "marks": [
+   4048
+  ],
+  "phrases": [
+   [
+    4054,
+    4222,
+    "recursos/voz/15-0.wav"
+   ],
+   [
+    4230,
+    4353,
+    "recursos/voz/15-1.wav"
+   ]
+  ],
+  "start": 4048,
+  "end": 4364,
+  "first": false
+ },
+ {
+  "n": 16,
+  "chapter": 3,
+  "title": "Negocios y sectores",
+  "head": "Comercio minorista",
+  "sub": "Venta y devolución",
+  "shots": [
+   "@4"
+  ],
+  "marks": [
+   4364
+  ],
+  "phrases": [
+   [
+    4370,
+    4565,
+    "recursos/voz/16-0.wav"
+   ]
+  ],
+  "start": 4364,
+  "end": 4576,
+  "first": false
+ },
+ {
+  "n": 17,
+  "chapter": 3,
+  "title": "Negocios y sectores",
+  "head": "Varias sucursales",
+  "sub": "Una empresa · Distintos puntos de atención",
+  "shots": [
+   "net"
+  ],
+  "marks": [
+   4576
+  ],
+  "phrases": [
+   [
+    4582,
+    4706,
+    "recursos/voz/17-0.wav"
+   ],
+   [
+    4714,
+    4887,
+    "recursos/voz/17-1.wav"
+   ]
+  ],
+  "start": 4576,
+  "end": 4898,
+  "first": false
+ },
+ {
+  "n": 18,
+  "chapter": 4,
+  "title": "Configuración inicial",
+  "head": "Crear la empresa",
+  "sub": "Nombre e identificador",
+  "shots": [
+   "acceso",
+   "empresa"
+  ],
+  "marks": [
+   4898,
+   5115
+  ],
+  "phrases": [
+   [
+    4912,
+    5110,
+    "recursos/voz/18-0.wav"
+   ],
+   [
+    5118,
+    5237,
+    "recursos/voz/18-1.wav"
+   ]
+  ],
+  "start": 4898,
+  "end": 5248,
+  "first": true
+ },
+ {
+  "n": 19,
+  "chapter": 4,
+  "title": "Configuración inicial",
+  "head": "Preparar empresa",
+  "sub": "Datos · Preferencias · Plan",
+  "shots": [
+   "preparar"
+  ],
+  "marks": [
+   5248
+  ],
+  "phrases": [
+   [
+    5254,
+    5394,
+    "recursos/voz/19-0.wav"
+   ],
+   [
+    5402,
+    5521,
+    "recursos/voz/19-1.wav"
+   ]
+  ],
+  "start": 5248,
+  "end": 5532,
+  "first": false
+ },
+ {
+  "n": 20,
+  "chapter": 4,
+  "title": "Configuración inicial",
+  "head": "Agregar una sucursal",
+  "sub": "Jardines",
+  "shots": [
+   "ajustes",
+   "sucursal"
+  ],
+  "marks": [
+   5532,
+   5672
+  ],
+  "phrases": [
+   [
+    5538,
+    5667,
+    "recursos/voz/20-0.wav"
+   ],
+   [
+    5675,
+    5814,
+    "recursos/voz/20-1.wav"
+   ]
+  ],
+  "start": 5532,
+  "end": 5825,
+  "first": false
+ },
+ {
+  "n": 21,
+  "chapter": 4,
+  "title": "Configuración inicial",
+  "head": "Invitar al equipo",
+  "sub": "Caja o inventario",
+  "shots": [
+   "equipo",
+   "invitar"
+  ],
+  "marks": [
+   5825,
+   5968
+  ],
+  "phrases": [
+   [
+    5831,
+    5963,
+    "recursos/voz/21-0.wav"
+   ],
+   [
+    5971,
+    6095,
+    "recursos/voz/21-1.wav"
+   ]
+  ],
+  "start": 5825,
+  "end": 6106,
+  "first": false
+ },
+ {
+  "n": 22,
+  "chapter": 4,
+  "title": "Configuración inicial",
+  "head": "Revisar la suscripción",
+  "sub": "Preferencia y contrato",
+  "shots": [
+   "plan"
+  ],
+  "marks": [
+   6106
+  ],
+  "phrases": [
+   [
+    6112,
+    6250,
+    "recursos/voz/22-0.wav"
+   ],
+   [
+    6258,
+    6378,
+    "recursos/voz/22-1.wav"
+   ]
+  ],
+  "start": 6106,
+  "end": 6389,
+  "first": false
+ },
+ {
+  "n": 23,
+  "chapter": 4,
+  "title": "Configuración inicial",
+  "head": "Definir el primer artículo",
+  "sub": "Venda elástica · Q40",
+  "shots": [
+   "alta",
+   "producto"
+  ],
+  "marks": [
+   6389,
+   6524
+  ],
+  "phrases": [
+   [
+    6395,
+    6519,
+    "recursos/voz/23-0.wav"
+   ],
+   [
+    6527,
+    6707,
+    "recursos/voz/23-1.wav"
+   ]
+  ],
+  "start": 6389,
+  "end": 6718,
+  "first": false
+ },
+ {
+  "n": 24,
+  "chapter": 5,
+  "title": "Recorrido por los módulos",
+  "head": "Catálogo",
+  "sub": "VEN-40 · Curación",
+  "shots": [
+   "producto",
+   "catalogo"
+  ],
+  "marks": [
+   6718,
+   6879
+  ],
+  "phrases": [
+   [
+    6732,
+    6874,
+    "recursos/voz/24-0.wav"
+   ],
+   [
+    6882,
+    7114,
+    "recursos/voz/24-1.wav"
+   ]
+  ],
+  "start": 6718,
+  "end": 7125,
+  "first": true
+ },
+ {
+  "n": 25,
+  "chapter": 5,
+  "title": "Recorrido por los módulos",
+  "head": "Importar productos",
+  "sub": "8 botiquines · Q60 por unidad",
+  "shots": [
+   "importar",
+   "catalogo"
+  ],
+  "marks": [
+   7125,
+   7311
+  ],
+  "phrases": [
+   [
+    7131,
+    7306,
+    "recursos/voz/25-0.wav"
+   ],
+   [
+    7314,
+    7468,
+    "recursos/voz/25-1.wav"
+   ]
+  ],
+  "start": 7125,
+  "end": 7479,
+  "first": false
+ },
+ {
+  "n": 26,
+  "chapter": 5,
+  "title": "Recorrido por los módulos",
+  "head": "Proveedores",
+  "sub": "Suministros del Valle",
+  "shots": [
+   "proveedor",
+   "compras"
+  ],
+  "marks": [
+   7479,
+   7641
+  ],
+  "phrases": [
+   [
+    7485,
+    7636,
+    "recursos/voz/26-0.wav"
+   ],
+   [
+    7644,
+    7787,
+    "recursos/voz/26-1.wav"
+   ]
+  ],
+  "start": 7479,
+  "end": 7798,
+  "first": false
+ },
+ {
+  "n": 27,
+  "chapter": 5,
+  "title": "Recorrido por los módulos",
+  "head": "Órdenes de compra",
+  "sub": "Pedido y recepción",
+  "shots": [
+   "orden",
+   "compras"
+  ],
+  "marks": [
+   7798,
+   7966
+  ],
+  "phrases": [
+   [
+    7804,
+    7961,
+    "recursos/voz/27-0.wav"
+   ],
+   [
+    7969,
+    8111,
+    "recursos/voz/27-1.wav"
+   ]
+  ],
+  "start": 7798,
+  "end": 8122,
+  "first": false
+ },
+ {
+  "n": 28,
+  "chapter": 5,
+  "title": "Recorrido por los módulos",
+  "head": "Recepción directa",
+  "sub": "12 × Q24 = Q288",
+  "shots": [
+   "recibir",
+   "recibida"
+  ],
+  "marks": [
+   8122,
+   8331
+  ],
+  "phrases": [
+   [
+    8128,
+    8326,
+    "recursos/voz/28-0.wav"
+   ],
+   [
+    8334,
+    8517,
+    "recursos/voz/28-1.wav"
+   ]
+  ],
+  "start": 8122,
+  "end": 8528,
+  "first": false
+ },
+ {
+  "n": 29,
+  "chapter": 5,
+  "title": "Recorrido por los módulos",
+  "head": "Inventario",
+  "sub": "Lote LV-120 · 12 unidades",
+  "shots": [
+   "lotes",
+   "detalle"
+  ],
+  "marks": [
+   8528,
+   8762
+  ],
+  "phrases": [
+   [
+    8534,
+    8757,
+    "recursos/voz/29-0.wav"
+   ],
+   [
+    8765,
+    8854,
+    "recursos/voz/29-1.wav"
+   ]
+  ],
+  "start": 8528,
+  "end": 8865,
+  "first": false
+ },
+ {
+  "n": 30,
+  "chapter": 5,
+  "title": "Recorrido por los módulos",
+  "head": "Prioridad de salida",
+  "sub": "Por vencer · 30 días",
+  "shots": [
+   "lotes"
+  ],
+  "marks": [
+   8865
+  ],
+  "phrases": [
+   [
+    8871,
+    9022,
+    "recursos/voz/30-0.wav"
+   ],
+   [
+    9030,
+    9173,
+    "recursos/voz/30-1.wav"
+   ]
+  ],
+  "start": 8865,
+  "end": 9184,
+  "first": false
+ },
+ {
+  "n": 31,
+  "chapter": 5,
+  "title": "Recorrido por los módulos",
+  "head": "Revisar un conteo",
+  "sub": "Motivo y cuarentena",
+  "shots": [
+   "detalle",
+   "cuarentena"
+  ],
+  "marks": [
+   9184,
+   9352
+  ],
+  "phrases": [
+   [
+    9190,
+    9347,
+    "recursos/voz/31-0.wav"
+   ],
+   [
+    9355,
+    9519,
+    "recursos/voz/31-1.wav"
+   ]
+  ],
+  "start": 9184,
+  "end": 9530,
+  "first": false
+ },
+ {
+  "n": 32,
+  "chapter": 5,
+  "title": "Recorrido por los módulos",
+  "head": "Traslados y Kardex",
+  "sub": "Origen · Tránsito · Recepción",
+  "shots": [
+   "traslado",
+   "kardex"
+  ],
+  "marks": [
+   9530,
+   9700
+  ],
+  "phrases": [
+   [
+    9536,
+    9695,
+    "recursos/voz/32-0.wav"
+   ],
+   [
+    9703,
+    9942,
+    "recursos/voz/32-1.wav"
+   ]
+  ],
+  "start": 9530,
+  "end": 9953,
+  "first": false
+ },
+ {
+  "n": 33,
+  "chapter": 5,
+  "title": "Recorrido por los módulos",
+  "head": "Caja",
+  "sub": "Fondo inicial · Q100",
+  "shots": [
+   "caja",
+   "apertura",
+   "abierta"
+  ],
+  "marks": [
+   9953,
+   10046,
+   10156
+  ],
+  "phrases": [
+   [
+    9959,
+    10128,
+    "recursos/voz/33-0.wav"
+   ],
+   [
+    10136,
+    10265,
+    "recursos/voz/33-1.wav"
+   ]
+  ],
+  "start": 9953,
+  "end": 10276,
+  "first": false
+ },
+ {
+  "n": 34,
+  "chapter": 5,
+  "title": "Recorrido por los módulos",
+  "head": "Movimientos de caja",
+  "sub": "Entradas y retiros",
+  "shots": [
+   "abierta",
+   "movimientos"
+  ],
+  "marks": [
+   10276,
+   10405
+  ],
+  "phrases": [
+   [
+    10282,
+    10400,
+    "recursos/voz/34-0.wav"
+   ],
+   [
+    10408,
+    10594,
+    "recursos/voz/34-1.wav"
+   ]
+  ],
+  "start": 10276,
+  "end": 10605,
+  "first": false
+ },
+ {
+  "n": 35,
+  "chapter": 5,
+  "title": "Recorrido por los módulos",
+  "head": "Punto de venta",
+  "sub": "Una venda · Q40",
+  "shots": [
+   "pos",
+   "carrito"
+  ],
+  "marks": [
+   10605,
+   10763
+  ],
+  "phrases": [
+   [
+    10611,
+    10758,
+    "recursos/voz/35-0.wav"
+   ],
+   [
+    10766,
+    10859,
+    "recursos/voz/35-1.wav"
+   ]
+  ],
+  "start": 10605,
+  "end": 10870,
+  "first": false
+ },
+ {
+  "n": 36,
+  "chapter": 5,
+  "title": "Recorrido por los módulos",
+  "head": "Formas de pago",
+  "sub": "Efectivo · Tarjeta · Transferencia",
+  "shots": [
+   "carrito",
+   "mixto"
+  ],
+  "marks": [
+   10870,
+   11031
+  ],
+  "phrases": [
+   [
+    10876,
+    11026,
+    "recursos/voz/36-0.wav"
+   ],
+   [
+    11034,
+    11278,
+    "recursos/voz/36-1.wav"
+   ]
+  ],
+  "start": 10870,
+  "end": 11289,
+  "first": false
+ },
+ {
+  "n": 37,
+  "chapter": 5,
+  "title": "Recorrido por los módulos",
+  "head": "Confirmar la venta",
+  "sub": "Q50 recibidos · Q10 de cambio",
+  "shots": [
+   "efectivo",
+   "ticket"
+  ],
+  "marks": [
+   11289,
+   11438
+  ],
+  "phrases": [
+   [
+    11295,
+    11433,
+    "recursos/voz/37-0.wav"
+   ],
+   [
+    11441,
+    11610,
+    "recursos/voz/37-1.wav"
+   ]
+  ],
+  "start": 11289,
+  "end": 11621,
+  "first": false
+ },
+ {
+  "n": 38,
+  "chapter": 5,
+  "title": "Recorrido por los módulos",
+  "head": "Historial y devoluciones",
+  "sub": "Comprobante interno",
+  "shots": [
+   "pos2",
+   "ticket"
+  ],
+  "marks": [
+   11621,
+   11729
+  ],
+  "phrases": [
+   [
+    11627,
+    11724,
+    "recursos/voz/38-0.wav"
+   ],
+   [
+    11732,
+    11970,
+    "recursos/voz/38-1.wav"
+   ]
+  ],
+  "start": 11621,
+  "end": 11981,
+  "first": false
+ },
+ {
+  "n": 39,
+  "chapter": 5,
+  "title": "Recorrido por los módulos",
+  "head": "Cuentas por cobrar",
+  "sub": "Clínica Roble · Límite de Q300",
+  "shots": [
+   "cliente",
+   "cartera"
+  ],
+  "marks": [
+   11981,
+   12217
+  ],
+  "phrases": [
+   [
+    11987,
+    12212,
+    "recursos/voz/39-0.wav"
+   ],
+   [
+    12220,
+    12330,
+    "recursos/voz/39-1.wav"
+   ]
+  ],
+  "start": 11981,
+  "end": 12341,
+  "first": false
+ },
+ {
+  "n": 40,
+  "chapter": 5,
+  "title": "Recorrido por los módulos",
+  "head": "Venta a crédito",
+  "sub": "Botiquín de viaje · Q60",
+  "shots": [
+   "pos2",
+   "credito",
+   "ticket2"
+  ],
+  "marks": [
+   12341,
+   12438,
+   12553
+  ],
+  "phrases": [
+   [
+    12347,
+    12513,
+    "recursos/voz/40-0.wav"
+   ],
+   [
+    12521,
+    12667,
+    "recursos/voz/40-1.wav"
+   ]
+  ],
+  "start": 12341,
+  "end": 12678,
+  "first": false
+ },
+ {
+  "n": 41,
+  "chapter": 5,
+  "title": "Recorrido por los módulos",
+  "head": "Estado de cuenta",
+  "sub": "Q60 − Q20 = Q40",
+  "shots": [
+   "cartera",
+   "abono",
+   "saldo"
+  ],
+  "marks": [
+   12678,
+   12784,
+   12909
+  ],
+  "phrases": [
+   [
+    12684,
+    12817,
+    "recursos/voz/41-0.wav"
+   ],
+   [
+    12825,
+    13035,
+    "recursos/voz/41-1.wav"
+   ]
+  ],
+  "start": 12678,
+  "end": 13046,
+  "first": false
+ },
+ {
+  "n": 42,
+  "chapter": 5,
+  "title": "Recorrido por los módulos",
+  "head": "Gastos operativos",
+  "sub": "Mensajería · Q10",
+  "shots": [
+   "gasto",
+   "gastos"
+  ],
+  "marks": [
+   13046,
+   13267
+  ],
+  "phrases": [
+   [
+    13052,
+    13262,
+    "recursos/voz/42-0.wav"
+   ],
+   [
+    13270,
+    13396,
+    "recursos/voz/42-1.wav"
+   ]
+  ],
+  "start": 13046,
+  "end": 13407,
+  "first": false
+ },
+ {
+  "n": 43,
+  "chapter": 5,
+  "title": "Recorrido por los módulos",
+  "head": "CRM",
+  "sub": "Contactos e historial comercial",
+  "shots": [
+   "contacto",
+   "perfil"
+  ],
+  "marks": [
+   13407,
+   13616
+  ],
+  "phrases": [
+   [
+    13413,
+    13611,
+    "recursos/voz/43-0.wav"
+   ],
+   [
+    13619,
+    13755,
+    "recursos/voz/43-1.wav"
+   ]
+  ],
+  "start": 13407,
+  "end": 13766,
+  "first": false
+ },
+ {
+  "n": 44,
+  "chapter": 5,
+  "title": "Recorrido por los módulos",
+  "head": "Oportunidades",
+  "sub": "Confirmar entrega de botiquines",
+  "shots": [
+   "tarea",
+   "crm"
+  ],
+  "marks": [
+   13766,
+   13989
+  ],
+  "phrases": [
+   [
+    13772,
+    13984,
+    "recursos/voz/44-0.wav"
+   ],
+   [
+    13992,
+    14098,
+    "recursos/voz/44-1.wav"
+   ]
+  ],
+  "start": 13766,
+  "end": 14109,
+  "first": false
+ },
+ {
+  "n": 45,
+  "chapter": 5,
+  "title": "Recorrido por los módulos",
+  "head": "Cotizaciones",
+  "sub": "2 botiquines · Q120",
+  "shots": [
+   "cotizar",
+   "emitida"
+  ],
+  "marks": [
+   14109,
+   14307
+  ],
+  "phrases": [
+   [
+    14115,
+    14302,
+    "recursos/voz/45-0.wav"
+   ],
+   [
+    14310,
+    14454,
+    "recursos/voz/45-1.wav"
+   ]
+  ],
+  "start": 14109,
+  "end": 14465,
+  "first": false
+ },
+ {
+  "n": 46,
+  "chapter": 5,
+  "title": "Recorrido por los módulos",
+  "head": "De la propuesta a la venta",
+  "sub": "Aceptación registrada",
+  "shots": [
+   "aceptar",
+   "aceptada"
+  ],
+  "marks": [
+   14465,
+   14584
+  ],
+  "phrases": [
+   [
+    14471,
+    14579,
+    "recursos/voz/46-0.wav"
+   ],
+   [
+    14587,
+    14837,
+    "recursos/voz/46-1.wav"
+   ]
+  ],
+  "start": 14465,
+  "end": 14848,
+  "first": false
+ },
+ {
+  "n": 47,
+  "chapter": 5,
+  "title": "Recorrido por los módulos",
+  "head": "WhatsApp",
+  "sub": "Requiere conexión con Meta",
+  "shots": [
+   "whatsapp"
+  ],
+  "marks": [
+   14848
+  ],
+  "phrases": [
+   [
+    14854,
+    15048,
+    "recursos/voz/47-0.wav"
+   ],
+   [
+    15056,
+    15252,
+    "recursos/voz/47-1.wav"
+   ]
+  ],
+  "start": 14848,
+  "end": 15263,
+  "first": false
+ },
+ {
+  "n": 48,
+  "chapter": 5,
+  "title": "Recorrido por los módulos",
+  "head": "ARM",
+  "sub": "Ensayo supervisado · Sin envío",
+  "shots": [
+   "agente",
+   "prueba",
+   "arm"
+  ],
+  "marks": [
+   15263,
+   15389,
+   15485
+  ],
+  "phrases": [
+   [
+    15269,
+    15480,
+    "recursos/voz/48-0.wav"
+   ],
+   [
+    15488,
+    15703,
+    "recursos/voz/48-1.wav"
+   ]
+  ],
+  "start": 15263,
+  "end": 15714,
+  "first": false
+ },
+ {
+  "n": 49,
+  "chapter": 5,
+  "title": "Recorrido por los módulos",
+  "head": "Control del agente",
+  "sub": "Revisión humana",
+  "shots": [
+   "arm",
+   "agente"
+  ],
+  "marks": [
+   15714,
+   15887
+  ],
+  "phrases": [
+   [
+    15720,
+    15882,
+    "recursos/voz/49-0.wav"
+   ],
+   [
+    15890,
+    16032,
+    "recursos/voz/49-1.wav"
+   ]
+  ],
+  "start": 15714,
+  "end": 16043,
+  "first": false
+ },
+ {
+  "n": 50,
+  "chapter": 5,
+  "title": "Recorrido por los módulos",
+  "head": "Gasolineras",
+  "sub": "10 galones × Q32 = Q320",
+  "shots": [
+   "precio",
+   "estacion",
+   "galones"
+  ],
+  "marks": [
+   16043,
+   16150,
+   16276
+  ],
+  "phrases": [
+   [
+    16049,
+    16204,
+    "recursos/voz/50-0.wav"
+   ],
+   [
+    16212,
+    16402,
+    "recursos/voz/50-1.wav"
+   ]
+  ],
+  "start": 16043,
+  "end": 16413,
+  "first": false
+ },
+ {
+  "n": 51,
+  "chapter": 5,
+  "title": "Recorrido por los módulos",
+  "head": "Conciliación física",
+  "sub": "Lecturas manuales o por archivo",
+  "shots": [
+   "lecturas",
+   "estacion"
+  ],
+  "marks": [
+   16413,
+   16589
+  ],
+  "phrases": [
+   [
+    16419,
+    16584,
+    "recursos/voz/51-0.wav"
+   ],
+   [
+    16592,
+    16773,
+    "recursos/voz/51-1.wav"
+   ]
+  ],
+  "start": 16413,
+  "end": 16784,
+  "first": false
+ },
+ {
+  "n": 52,
+  "chapter": 5,
+  "title": "Recorrido por los módulos",
+  "head": "Facturación e integraciones",
+  "sub": "Documentos de prueba",
+  "shots": [
+   "fel",
+   "conexiones"
+  ],
+  "marks": [
+   16784,
+   16961
+  ],
+  "phrases": [
+   [
+    16790,
+    16956,
+    "recursos/voz/52-0.wav"
+   ],
+   [
+    16964,
+    17231,
+    "recursos/voz/52-1.wav"
+   ]
+  ],
+  "start": 16784,
+  "end": 17242,
+  "first": false
+ },
+ {
+  "n": 53,
+  "chapter": 5,
+  "title": "Recorrido por los módulos",
+  "head": "Actividad y soporte",
+  "sub": "Avisos y seguimiento",
+  "shots": [
+   "actividad",
+   "soporte",
+   "ayuda"
+  ],
+  "marks": [
+   17242,
+   17368,
+   17537
+  ],
+  "phrases": [
+   [
+    17248,
+    17363,
+    "recursos/voz/53-0.wav"
+   ],
+   [
+    17371,
+    17617,
+    "recursos/voz/53-1.wav"
+   ]
+  ],
+  "start": 17242,
+  "end": 17628,
+  "first": false
+ },
+ {
+  "n": 54,
+  "chapter": 6,
+  "title": "Un día en Botica Laurel",
+  "head": "El cierre de Ana",
+  "sub": "Botica Laurel · Sucursal principal",
+  "shots": [
+   "!0"
+  ],
+  "marks": [
+   17628
+  ],
+  "phrases": [
+   [
+    17642,
+    17764,
+    "recursos/voz/54-0.wav"
+   ],
+   [
+    17772,
+    17889,
+    "recursos/voz/54-1.wav"
+   ]
+  ],
+  "start": 17628,
+  "end": 17900,
+  "first": true
+ },
+ {
+  "n": 55,
+  "chapter": 6,
+  "title": "Un día en Botica Laurel",
+  "head": "Al abrir",
+  "sub": "Q100 de fondo",
+  "shots": [
+   "apertura",
+   "abierta"
+  ],
+  "marks": [
+   17900,
+   18006
+  ],
+  "phrases": [
+   [
+    17906,
+    18102,
+    "recursos/voz/55-0.wav"
+   ]
+  ],
+  "start": 17900,
+  "end": 18113,
+  "first": false
+ },
+ {
+  "n": 56,
+  "chapter": 6,
+  "title": "Un día en Botica Laurel",
+  "head": "Llega el proveedor",
+  "sub": "8 + 12 = 20 unidades",
+  "shots": [
+   "recibir",
+   "lotes"
+  ],
+  "marks": [
+   18113,
+   18290
+  ],
+  "phrases": [
+   [
+    18119,
+    18285,
+    "recursos/voz/56-0.wav"
+   ],
+   [
+    18293,
+    18420,
+    "recursos/voz/56-1.wav"
+   ]
+  ],
+  "start": 18113,
+  "end": 18431,
+  "first": false
+ },
+ {
+  "n": 57,
+  "chapter": 6,
+  "title": "Un día en Botica Laurel",
+  "head": "Primera venta",
+  "sub": "Q100 + Q40 = Q140",
+  "shots": [
+   "efectivo",
+   "ticket"
+  ],
+  "marks": [
+   18431,
+   18563
+  ],
+  "phrases": [
+   [
+    18437,
+    18558,
+    "recursos/voz/57-0.wav"
+   ],
+   [
+    18566,
+    18663,
+    "recursos/voz/57-1.wav"
+   ]
+  ],
+  "start": 18431,
+  "end": 18674,
+  "first": false
+ },
+ {
+  "n": 58,
+  "chapter": 6,
+  "title": "Un día en Botica Laurel",
+  "head": "Segunda venta",
+  "sub": "Q60 a crédito",
+  "shots": [
+   "credito",
+   "ticket2"
+  ],
+  "marks": [
+   18674,
+   18837
+  ],
+  "phrases": [
+   [
+    18680,
+    18832,
+    "recursos/voz/58-0.wav"
+   ],
+   [
+    18840,
+    18922,
+    "recursos/voz/58-1.wav"
+   ]
+  ],
+  "start": 18674,
+  "end": 18933,
+  "first": false
+ },
+ {
+  "n": 59,
+  "chapter": 6,
+  "title": "Un día en Botica Laurel",
+  "head": "Un pago parcial",
+  "sub": "Q140 + Q20 = Q160",
+  "shots": [
+   "abono",
+   "saldo"
+  ],
+  "marks": [
+   18933,
+   19112
+  ],
+  "phrases": [
+   [
+    18939,
+    19107,
+    "recursos/voz/59-0.wav"
+   ],
+   [
+    19115,
+    19227,
+    "recursos/voz/59-1.wav"
+   ]
+  ],
+  "start": 18933,
+  "end": 19238,
+  "first": false
+ },
+ {
+  "n": 60,
+  "chapter": 6,
+  "title": "Un día en Botica Laurel",
+  "head": "La entrega local",
+  "sub": "Q160 − Q10 = Q150",
+  "shots": [
+   "gasto",
+   "movimientos"
+  ],
+  "marks": [
+   19238,
+   19362
+  ],
+  "phrases": [
+   [
+    19244,
+    19357,
+    "recursos/voz/60-0.wav"
+   ],
+   [
+    19365,
+    19521,
+    "recursos/voz/60-1.wav"
+   ]
+  ],
+  "start": 19238,
+  "end": 19532,
+  "first": false
+ },
+ {
+  "n": 61,
+  "chapter": 6,
+  "title": "Un día en Botica Laurel",
+  "head": "Al cerrar",
+  "sub": "18 unidades · Diferencia Q0",
+  "shots": [
+   "actual",
+   "arqueo",
+   "cierre"
+  ],
+  "marks": [
+   19532,
+   19646,
+   19765
+  ],
+  "phrases": [
+   [
+    19538,
+    19760,
+    "recursos/voz/61-0.wav"
+   ],
+   [
+    19768,
+    19929,
+    "recursos/voz/61-1.wav"
+   ]
+  ],
+  "start": 19532,
+  "end": 19940,
+  "first": false
+ },
+ {
+  "n": 62,
+  "chapter": 6,
+  "title": "Un día en Botica Laurel",
+  "head": "El resultado del día",
+  "sub": "Venta · Deuda · Efectivo",
+  "shots": [
+   "balance"
+  ],
+  "marks": [
+   19940
+  ],
+  "phrases": [
+   [
+    19946,
+    20134,
+    "recursos/voz/62-0.wav"
+   ],
+   [
+    20142,
+    20230,
+    "recursos/voz/62-1.wav"
+   ]
+  ],
+  "start": 19940,
+  "end": 20241,
+  "first": false
+ },
+ {
+  "n": 63,
+  "chapter": 7,
+  "title": "Reportes y decisiones",
+  "head": "¿Cuánto dejaron las ventas?",
+  "sub": "Q100 − Q59 = Q41",
+  "shots": [
+   "inicio",
+   "margen"
+  ],
+  "marks": [
+   20241,
+   20377
+  ],
+  "phrases": [
+   [
+    20255,
+    20372,
+    "recursos/voz/63-0.wav"
+   ],
+   [
+    20380,
+    20610,
+    "recursos/voz/63-1.wav"
+   ]
+  ],
+  "start": 20241,
+  "end": 20621,
+  "first": true
+ },
+ {
+  "n": 64,
+  "chapter": 7,
+  "title": "Reportes y decisiones",
+  "head": "El costo importa",
+  "sub": "Margen bruto · Antes de gastos",
+  "shots": [
+   "reportes"
+  ],
+  "marks": [
+   20621
+  ],
+  "phrases": [
+   [
+    20627,
+    20782,
+    "recursos/voz/64-0.wav"
+   ],
+   [
+    20790,
+    21002,
+    "recursos/voz/64-1.wav"
+   ]
+  ],
+  "start": 20621,
+  "end": 21013,
+  "first": false
+ },
+ {
+  "n": 65,
+  "chapter": 7,
+  "title": "Reportes y decisiones",
+  "head": "Comparar períodos",
+  "sub": "Fechas y sucursales",
+  "shots": [
+   "analytics"
+  ],
+  "marks": [
+   21013
+  ],
+  "phrases": [
+   [
+    21019,
+    21215,
+    "recursos/voz/65-0.wav"
+   ],
+   [
+    21223,
+    21372,
+    "recursos/voz/65-1.wav"
+   ]
+  ],
+  "start": 21013,
+  "end": 21383,
+  "first": false
+ },
+ {
+  "n": 66,
+  "chapter": 7,
+  "title": "Reportes y decisiones",
+  "head": "¿Qué producto aportó más?",
+  "sub": "Importes brutos · Sucursal principal",
+  "shots": [
+   "ranking",
+   "barras"
+  ],
+  "marks": [
+   21383,
+   21547
+  ],
+  "phrases": [
+   [
+    21389,
+    21542,
+    "recursos/voz/66-0.wav"
+   ],
+   [
+    21550,
+    21691,
+    "recursos/voz/66-1.wav"
+   ]
+  ],
+  "start": 21383,
+  "end": 21702,
+  "first": false
+ },
+ {
+  "n": 67,
+  "chapter": 7,
+  "title": "Reportes y decisiones",
+  "head": "¿A quién cobrar?",
+  "sub": "Clínica Roble · Q40",
+  "shots": [
+   "ranking",
+   "carteraFinal"
+  ],
+  "marks": [
+   21702,
+   21843
+  ],
+  "phrases": [
+   [
+    21708,
+    21838,
+    "recursos/voz/67-0.wav"
+   ],
+   [
+    21846,
+    21996,
+    "recursos/voz/67-1.wav"
+   ]
+  ],
+  "start": 21702,
+  "end": 22007,
+  "first": false
+ },
+ {
+  "n": 68,
+  "chapter": 7,
+  "title": "Reportes y decisiones",
+  "head": "¿Qué lote revisar?",
+  "sub": "11 vendas por vencer",
+  "shots": [
+   "existencias",
+   "actual"
+  ],
+  "marks": [
+   22007,
+   22108
+  ],
+  "phrases": [
+   [
+    22013,
+    22103,
+    "recursos/voz/68-0.wav"
+   ],
+   [
+    22111,
+    22321,
+    "recursos/voz/68-1.wav"
+   ]
+  ],
+  "start": 22007,
+  "end": 22332,
+  "first": false
+ },
+ {
+  "n": 69,
+  "chapter": 7,
+  "title": "Reportes y decisiones",
+  "head": "Paneles y programación",
+  "sub": "Según el plan contratado",
+  "shots": [
+   "panel",
+   "programar"
+  ],
+  "marks": [
+   22332,
+   22464
+  ],
+  "phrases": [
+   [
+    22338,
+    22585,
+    "recursos/voz/69-0.wav"
+   ]
+  ],
+  "start": 22332,
+  "end": 22596,
+  "first": false
+ },
+ {
+  "n": 70,
+  "chapter": 7,
+  "title": "Reportes y decisiones",
+  "head": "Inteligencia artificial",
+  "sub": "Proveedor pendiente de configuración",
+  "shots": [
+   "ia",
+   "asistenteInfo"
+  ],
+  "marks": [
+   22596,
+   22746
+  ],
+  "phrases": [
+   [
+    22602,
+    22741,
+    "recursos/voz/70-0.wav"
+   ],
+   [
+    22749,
+    23044,
+    "recursos/voz/70-1.wav"
+   ]
+  ],
+  "start": 22596,
+  "end": 23055,
+  "first": false
+ },
+ {
+  "n": 71,
+  "chapter": 8,
+  "title": "Seguridad y control",
+  "head": "Acceso individual",
+  "sub": "Cuenta y verificación",
+  "shots": [
+   "acceso",
+   "equipo"
+  ],
+  "marks": [
+   23055,
+   23227
+  ],
+  "phrases": [
+   [
+    23069,
+    23388,
+    "recursos/voz/71-0.wav"
+   ]
+  ],
+  "start": 23055,
+  "end": 23399,
+  "first": true
+ },
+ {
+  "n": 72,
+  "chapter": 8,
+  "title": "Seguridad y control",
+  "head": "Responsabilidades",
+  "sub": "Propietario · Inventario · Caja",
+  "shots": [
+   "roles"
+  ],
+  "marks": [
+   23399
+  ],
+  "phrases": [
+   [
+    23405,
+    23584,
+    "recursos/voz/72-0.wav"
+   ],
+   [
+    23592,
+    23789,
+    "recursos/voz/72-1.wav"
+   ]
+  ],
+  "start": 23399,
+  "end": 23800,
+  "first": false
+ },
+ {
+  "n": 73,
+  "chapter": 8,
+  "title": "Seguridad y control",
+  "head": "Alcance por sucursal",
+  "sub": "Empresa y sucursales autorizadas",
+  "shots": [
+   "equipo",
+   "sucursal"
+  ],
+  "marks": [
+   23800,
+   23938
+  ],
+  "phrases": [
+   [
+    23806,
+    23933,
+    "recursos/voz/73-0.wav"
+   ],
+   [
+    23941,
+    24142,
+    "recursos/voz/73-1.wav"
+   ]
+  ],
+  "start": 23800,
+  "end": 24153,
+  "first": false
+ },
+ {
+  "n": 74,
+  "chapter": 8,
+  "title": "Seguridad y control",
+  "head": "Rastro de la operación",
+  "sub": "Actividad y movimientos",
+  "shots": [
+   "actividad",
+   "kardex"
+  ],
+  "marks": [
+   24153,
+   24308
+  ],
+  "phrases": [
+   [
+    24159,
+    24303,
+    "recursos/voz/74-0.wav"
+   ],
+   [
+    24311,
+    24503,
+    "recursos/voz/74-1.wav"
+   ]
+  ],
+  "start": 24153,
+  "end": 24514,
+  "first": false
+ },
+ {
+  "n": 75,
+  "chapter": 9,
+  "title": "Alcance y condiciones",
+  "head": "Antes de contratar",
+  "sub": "Plan · Configuración · Proveedores",
+  "shots": [
+   "plan",
+   "conexiones"
+  ],
+  "marks": [
+   24514,
+   24758
+  ],
+  "phrases": [
+   [
+    24528,
+    24753,
+    "recursos/voz/75-0.wav"
+   ],
+   [
+    24761,
+    24900,
+    "recursos/voz/75-1.wav"
+   ]
+  ],
+  "start": 24514,
+  "end": 24911,
+  "first": true
+ },
+ {
+  "n": 76,
+  "chapter": 9,
+  "title": "Alcance y condiciones",
+  "head": "Servicios externos",
+  "sub": "Fuera del piloto inicial",
+  "shots": [
+   "fel",
+   "whatsapp"
+  ],
+  "marks": [
+   24911,
+   25151
+  ],
+  "phrases": [
+   [
+    24917,
+    25146,
+    "recursos/voz/76-0.wav"
+   ],
+   [
+    25154,
+    25358,
+    "recursos/voz/76-1.wav"
+   ]
+  ],
+  "start": 24911,
+  "end": 25369,
+  "first": false
+ },
+ {
+  "n": 77,
+  "chapter": 9,
+  "title": "Alcance y condiciones",
+  "head": "Operación regulada",
+  "sub": "Validación por sector",
+  "shots": [
+   "@0"
+  ],
+  "marks": [
+   25369
+  ],
+  "phrases": [
+   [
+    25375,
+    25564,
+    "recursos/voz/77-0.wav"
+   ],
+   [
+    25572,
+    25701,
+    "recursos/voz/77-1.wav"
+   ]
+  ],
+  "start": 25369,
+  "end": 25712,
+  "first": false
+ },
+ {
+  "n": 78,
+  "chapter": 9,
+  "title": "Alcance y condiciones",
+  "head": "Procesos complementarios",
+  "sub": "Evaluación con el negocio",
+  "shots": [
+   "@3"
+  ],
+  "marks": [
+   25712
+  ],
+  "phrases": [
+   [
+    25718,
+    26026,
+    "recursos/voz/78-0.wav"
+   ]
+  ],
+  "start": 25712,
+  "end": 26037,
+  "first": false
+ },
+ {
+  "n": 79,
+  "chapter": 9,
+  "title": "Alcance y condiciones",
+  "head": "Acceso móvil",
+  "sub": "Web adaptable · Requiere conexión",
+  "shots": [
+   "movil"
+  ],
+  "marks": [
+   26037
+  ],
+  "phrases": [
+   [
+    26043,
+    26250,
+    "recursos/voz/79-0.wav"
+   ],
+   [
+    26258,
+    26453,
+    "recursos/voz/79-1.wav"
+   ]
+  ],
+  "start": 26037,
+  "end": 26464,
+  "first": false
+ },
+ {
+  "n": 80,
+  "chapter": 10,
+  "title": "El siguiente paso",
+  "head": "Del pedido al cierre",
+  "sub": "Una operación que puedes revisar",
+  "shots": [
+   "flow"
+  ],
+  "marks": [
+   26464
+  ],
+  "phrases": [
+   [
+    26478,
+    26718,
+    "recursos/voz/80-0.wav"
+   ]
+  ],
+  "start": 26464,
+  "end": 26729,
+  "first": true
+ },
+ {
+  "n": 81,
+  "chapter": 10,
+  "title": "El siguiente paso",
+  "head": "Solicita una demostración",
+  "sub": "Trae un caso de tu negocio",
+  "shots": [
+   "demo"
+  ],
+  "marks": [
+   26729
+  ],
+  "phrases": [
+   [
+    26735,
+    26898,
+    "recursos/voz/81-0.wav"
+   ],
+   [
+    26906,
+    27023,
+    "recursos/voz/81-1.wav"
+   ]
+  ],
+  "start": 26729,
+  "end": 27034,
+  "first": false
+ },
+ {
+  "n": 82,
+  "chapter": 10,
+  "title": "El siguiente paso",
+  "head": "Cuadrevo",
+  "sub": "El control de tu negocio, en un solo lugar.",
+  "shots": [
+   "fin"
+  ],
+  "marks": [
+   27034
+  ],
+  "phrases": [
+   [
+    27040,
+    27136,
+    "recursos/voz/82-0.wav"
+   ]
+  ],
+  "start": 27034,
+  "end": 27206,
+  "first": false
+ }
+]

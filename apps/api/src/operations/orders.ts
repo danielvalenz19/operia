@@ -12,7 +12,7 @@ orders.get<"/orders", { slug: string }>("/orders", async (req, res) => {
     const records = await tx.purchaseOrder.findMany({
       where, skip: (page - 1) * 25, take: 25, orderBy: { createdAt: "desc" },
       include: { branch: { select: { name: true } }, supplier: { select: { name: true } },
-        lines: { include: { product: { select: { trackLots: true } } }, orderBy: { sku: "asc" } } },
+        lines: { include: { product: { select: { trackLots: true, trackSerialized: true } }, variant: { select: { id: true, sku: true, code: true, name: true } } }, orderBy: { sku: "asc" } } },
     });
     return { orders: records.map((order) => ({ ...order, expectedOn: order.expectedOn && dateOnly(order.expectedOn) })), total: await tx.purchaseOrder.count({ where }) };
   });
@@ -34,8 +34,16 @@ orders.post<"/orders", { slug: string }>("/orders", async (req, res) => {
       for (const line of data.items) {
         const product = await tx.product.findUnique({ where: { organizationId_id: { organizationId, id: line.productId } } });
         if (!product?.active) throw new ApiError(400, "La orden contiene un producto que no está activo.");
+        const activeVariants = await tx.productVariant.findMany({ where: { organizationId, productId: product.id, active: true }, select: { id: true } });
+        const variant = line.variantId ? await tx.productVariant.findUnique({
+          where: { organizationId_productId_id: { organizationId, productId: product.id, id: line.variantId } },
+        }) : null;
+        if ((line.variantId && !variant?.active) || (!line.variantId && activeVariants.length)) {
+          throw new ApiError(400, `Elegí una variante activa de ${product.name} para la orden.`);
+        }
         await tx.purchaseOrderLine.create({ data: {
-          organizationId, orderId: data.id, productId: product.id, sku: product.sku, productName: product.name, planned: line.quantity,
+          organizationId, orderId: data.id, productId: product.id, variantId: line.variantId,
+          sku: variant?.sku ?? product.sku, productName: variant ? `${product.name} · ${variant.name}` : product.name, planned: line.quantity,
           unitCostCents: line.unitCostCents, taxCents: line.taxCents,
         } });
       }

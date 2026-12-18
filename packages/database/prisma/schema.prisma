@@ -23,6 +23,8 @@ model User {
   memberships      Membership[]
   movements        StockMovement[]
 
+  platformOperator PlatformOperator?
+
   @@map("user")
 }
 
@@ -80,12 +82,12 @@ enum Role {
 }
 
 model Organization {
-  id               String                @id @default(uuid()) @db.Uuid
-  slug             String                @unique
+  id               String                   @id @default(uuid()) @db.Uuid
+  slug             String                   @unique
   name             String
   founderId        String
-  createdAt        DateTime              @default(now())
-  founder          User                  @relation(fields: [founderId], references: [id])
+  createdAt        DateTime                 @default(now())
+  founder          User                     @relation(fields: [founderId], references: [id])
   memberships      Membership[]
   branches         Branch[]
   fuelSettings     FuelSettings?
@@ -96,15 +98,30 @@ model Organization {
   liveSubscription LiveSubscription?
   billingAttempt   BillingAttempt?
   fiscalChecks     FiscalConnection?
+  capabilities     OrganizationCapability[]
+  measureUnits     MeasureUnit[]
   customers        Customer[]
+  creditObligations CreditObligation[]
+  creditPayments    CreditPayment[]
+  expenses          OperationalExpense[]
+  analyticsDashboards AnalyticsDashboard[]
+  analyticsSchedules AnalyticsSchedule[]
+  analyticsAiConfig AnalyticsAiConfig?
+  analyticsAiRuns AnalyticsAiRun[]
+  onboarding WorkspaceOnboarding?
+  saasRequests SaasRequest[]
+  subscriptionHistory SaasSubscriptionHistory[]
+  platformState PlatformTenantState?
 }
 
 model Membership {
-  organizationId String       @db.Uuid
-  userId         String
-  role           Role
-  user           User         @relation(fields: [userId], references: [id])
-  organization   Organization @relation(fields: [organizationId], references: [id])
+  organizationId   String             @db.Uuid
+  userId           String
+  role             Role
+  branchRestricted Boolean            @default(false)
+  branchAccess     MembershipBranch[]
+  user             User               @relation(fields: [userId], references: [id])
+  organization     Organization       @relation(fields: [organizationId], references: [id])
 
   @@id([organizationId, userId])
   @@index([userId])
@@ -116,6 +133,7 @@ model Branch {
   name             String
   organization     Organization      @relation(fields: [organizationId], references: [id])
   lots             Lot[]
+  serializedItems  SerializedItem[]
   fuelPrices       FuelPrice[]
   fuelDispatches   FuelDispatch[]
   fuelReceipts     FuelReceipt[]
@@ -124,10 +142,17 @@ model Branch {
   purchaseOrders   PurchaseOrder[]
   cashShifts       CashShift[]
   retailSales      RetailSale[]
+  creditObligations CreditObligation[]
+  creditPayments   CreditPayment[]
+  expenses         OperationalExpense[]
 
   transferTargets StockTransfer[]
 
   cashRegisters CashRegister[]
+
+  memberAccess MembershipBranch[]
+  fiscalSetup FiscalSetup?
+  crmQuotes CrmQuote[]
 
   @@id([organizationId, id])
   @@unique([organizationId, name])
@@ -139,17 +164,23 @@ model Product {
   sku              String
   name             String
   category         String?
+  description      String?
+  model            String?
   brand            String?
   activeIngredient String?
   baseUnit         String              @default("Unidad")
   priceCents       Int                 @default(0)
   minimumStock     Int                 @default(0)
   trackLots        Boolean             @default(true)
+  trackSerialized  Boolean             @default(false)
   active           Boolean             @default(true)
   restricted       Boolean             @default(false)
   lots             Lot[]
   presentations    Presentation[]
   orderLines       PurchaseOrderLine[]
+  variants         ProductVariant[]
+  serializedItems  SerializedItem[]
+  unitConversions  ProductUnitConversion[]
 
   @@id([organizationId, id])
   @@unique([organizationId, sku])
@@ -175,6 +206,7 @@ model Lot {
   id             String           @default(uuid()) @db.Uuid
   organizationId String           @db.Uuid
   productId      String           @db.Uuid
+  variantId      String?          @db.Uuid
   branchId       String           @db.Uuid
   code           String
   expiresAt      DateTime?        @db.Date
@@ -183,15 +215,17 @@ model Lot {
   quarantined    Boolean          @default(false)
   createdAt      DateTime         @default(now())
   product        Product          @relation(fields: [organizationId, productId], references: [organizationId, id])
+  variant        ProductVariant?  @relation(fields: [organizationId, productId, variantId], references: [organizationId, productId, id])
   branch         Branch           @relation(fields: [organizationId, branchId], references: [organizationId, id])
   movements      StockMovement[]
   receivedItems  PurchaseItem[]
   allocations    SaleAllocation[]
 
   stockTransfers StockTransfer[]
+  serializedItems SerializedItem[]
 
   @@id([organizationId, id])
-  @@unique([organizationId, productId, branchId, code])
+  @@unique([organizationId, productId, branchId, code, variantId])
   @@index([organizationId, expiresAt])
   @@index([organizationId, branchId, productId, expiresAt])
 }
@@ -243,6 +277,10 @@ model Supplier {
   taxId          String?
   contact        String?
   terms          String?
+  kind           String            @default("COMPANY")
+  active         Boolean           @default(true)
+  paymentDays    Int?
+  fuelReceipts   FuelReceipt[]
   receipts       PurchaseReceipt[]
   orders         PurchaseOrder[]
 
@@ -285,6 +323,7 @@ model PurchaseItem {
   orderLine      PurchaseOrderLine? @relation(fields: [organizationId, orderLineId], references: [organizationId, id])
   receipt        PurchaseReceipt    @relation(fields: [organizationId, receiptId], references: [organizationId, id])
   lot            Lot                @relation(fields: [organizationId, lotId], references: [organizationId, id])
+  serializedItems SerializedItem[]
 
   @@id([organizationId, id])
 }
@@ -327,9 +366,12 @@ model CashShift {
   fuelPayments   FuelPayment[]
   movements      CashMovement[]
   sales          RetailSale[]
+  creditPayments CreditPayment[]
+  expenses       OperationalExpense[]
 
   @@id([organizationId, id])
   @@index([organizationId, branchId, openedAt])
+  @@index([organizationId, branchId, closedAt])
 }
 
 enum CashKind {
@@ -354,16 +396,51 @@ model CashMovement {
   @@index([organizationId, shiftId, createdAt])
 }
 
+enum ExpenseMethod {
+  CASH
+  CARD
+  TRANSFER
+  OTHER
+}
+
+model OperationalExpense {
+  organizationId String        @db.Uuid
+  id             String        @db.Uuid
+  branchId       String        @db.Uuid
+  cashShiftId    String?       @db.Uuid
+  category       String
+  description    String
+  amountCents    Int
+  businessDate   DateTime      @db.Date
+  method         ExpenseMethod
+  reference      String?
+  notes          String?
+  recordedBy     String
+  createdAt      DateTime      @default(now())
+  organization   Organization @relation(fields: [organizationId], references: [id])
+  branch         Branch        @relation(fields: [organizationId, branchId], references: [organizationId, id])
+  cashShift      CashShift?    @relation(fields: [organizationId, cashShiftId], references: [organizationId, id])
+
+  @@id([organizationId, id])
+  @@index([organizationId, branchId, businessDate])
+  @@index([organizationId, cashShiftId, createdAt])
+}
+
 model RetailSale {
   id                String             @db.Uuid
   organizationId    String             @db.Uuid
   branchId          String             @db.Uuid
   shiftId           String             @db.Uuid
+  customerId        String?            @db.Uuid
+  customer          Customer?          @relation(fields: [organizationId, customerId], references: [organizationId, id])
   actorId           String
   number            BigInt             @unique @default(autoincrement())
   requestHash       String
   businessDate      DateTime           @db.Date
   totalCents        Int
+  analyticsKnownCostCents BigInt?
+  analyticsUncostedUnits BigInt?
+  creditCents       Int                @default(0)
   discountCents     Int
   discountReason    String?
   tenderedCents     Int
@@ -375,8 +452,11 @@ model RetailSale {
   payments          SalePayment[]
   returns           RetailReturn[]
   fiscalPreparation FiscalPreparation?
+  fiscalDocument FiscalDocument?
+  convertedQuote CrmQuote?
 
   receiptEmails ReceiptEmail[]
+  creditObligation CreditObligation?
 
   @@id([organizationId, id])
   @@index([organizationId, branchId, businessDate])
@@ -386,6 +466,8 @@ model SaleLine {
   id             String           @default(uuid()) @db.Uuid
   organizationId String           @db.Uuid
   saleId         String           @db.Uuid
+  productId      String?          @db.Uuid
+  variantId      String?          @db.Uuid
   sku            String
   productName    String
   unitName       String
@@ -394,7 +476,9 @@ model SaleLine {
   returned       Int              @default(0)
   unitPriceCents Int
   sale           RetailSale       @relation(fields: [organizationId, saleId], references: [organizationId, id])
+  variant        ProductVariant?  @relation(fields: [organizationId, productId, variantId], references: [organizationId, productId, id])
   allocations    SaleAllocation[]
+  serializedItem SerializedItem?
 
   @@id([organizationId, id])
   @@index([organizationId, saleId])
@@ -412,6 +496,7 @@ model SaleAllocation {
   lot            Lot      @relation(fields: [organizationId, lotId], references: [organizationId, id])
 
   @@id([organizationId, id])
+  @@index([organizationId, lineId])
 }
 
 enum SaleMethod {
@@ -440,6 +525,7 @@ model RetailReturn {
   actorId        String
   reason         String
   totalCents     Int
+  creditAdjustedCents Int   @default(0)
   knownCostCents BigInt?
   uncostedUnits  Int?
   createdAt      DateTime   @default(now())
@@ -447,6 +533,7 @@ model RetailReturn {
 
   @@id([organizationId, id])
   @@index([organizationId, saleId])
+  @@index([organizationId, createdAt])
 }
 
 enum FuelType {
@@ -489,10 +576,13 @@ model FuelCustomer {
   name           String
   creditCents    Int
   termsDays      Int
+  customerId     String?        @db.Uuid
+  customer       Customer?      @relation(fields: [organizationId, customerId], references: [organizationId, id])
   organization   Organization   @relation(fields: [organizationId], references: [id])
   dispatches     FuelDispatch[]
 
   @@id([organizationId, id])
+  @@unique([organizationId, customerId])
   @@unique([organizationId, name])
 }
 
@@ -522,6 +612,7 @@ model FuelDispatch {
   price            FuelPrice     @relation(fields: [organizationId, priceId], references: [organizationId, id])
   customer         FuelCustomer? @relation(fields: [organizationId, customerId], references: [organizationId, id])
   payments         FuelPayment[]
+  creditObligation CreditObligation?
 
   @@id([organizationId, id])
   @@index([organizationId, branchId, businessDate, createdAt])
@@ -529,19 +620,21 @@ model FuelDispatch {
 }
 
 model FuelReceipt {
-  id             String   @db.Uuid
-  organizationId String   @db.Uuid
-  branchId       String   @db.Uuid
+  id             String    @db.Uuid
+  organizationId String    @db.Uuid
+  branchId       String    @db.Uuid
   fuel           FuelType
-  businessDate   DateTime @db.Date
+  businessDate   DateTime  @db.Date
   milliGallons   Int
   totalCostCents Int?
   supplier       String
+  supplierId     String?   @db.Uuid
+  supplierRecord Supplier? @relation(fields: [organizationId, supplierId], references: [organizationId, id])
   reference      String?
   recordedBy     String
-  createdAt      DateTime @default(now())
+  createdAt      DateTime  @default(now())
   requestHash    String
-  branch         Branch   @relation(fields: [organizationId, branchId], references: [organizationId, id])
+  branch         Branch    @relation(fields: [organizationId, branchId], references: [organizationId, id])
 
   @@id([organizationId, id])
   @@index([organizationId, branchId, businessDate, createdAt])
@@ -592,6 +685,9 @@ model WorkspaceProfile {
   sector         String       @default("PHARMACY")
   certifier      String?
   requestedPlan  String       @default("COMMERCIAL")
+  country        String       @default("GT")
+  currency       String       @default("GTQ")
+  timeZone       String       @default("America/Guatemala")
   updatedAt      DateTime     @updatedAt
   organization   Organization @relation(fields: [organizationId], references: [id])
 }
@@ -663,6 +759,7 @@ model PurchaseOrderLine {
   organizationId String         @db.Uuid
   orderId        String         @db.Uuid
   productId      String         @db.Uuid
+  variantId      String?        @db.Uuid
   sku            String
   productName    String
   planned        Int
@@ -671,10 +768,11 @@ model PurchaseOrderLine {
   taxCents       Int
   order          PurchaseOrder  @relation(fields: [organizationId, orderId], references: [organizationId, id])
   product        Product        @relation(fields: [organizationId, productId], references: [organizationId, id])
+  variant        ProductVariant? @relation(fields: [organizationId, productId, variantId], references: [organizationId, productId, id])
   receivedItems  PurchaseItem[]
 
   @@id([organizationId, id])
-  @@unique([organizationId, orderId, productId])
+  @@unique([organizationId, orderId, productId, variantId])
 }
 
 model BillingAttempt {
@@ -739,6 +837,7 @@ model StockTransfer {
   status         String    @default("IN_TRANSIT")
   source         Lot       @relation(fields: [organizationId, sourceLotId], references: [organizationId, id])
   destination    Branch    @relation(fields: [organizationId, destinationId], references: [organizationId, id])
+  serializedItems SerializedItem[]
 
   @@id([organizationId, id])
   @@index([organizationId, status, dispatchedAt])
@@ -751,6 +850,7 @@ model WorkspaceEvent {
   referenceId     String               @db.Uuid
   title           String
   description     String?
+  actorId         String?
   createdAt       DateTime             @default(now())
   acknowledgments WorkspaceEventRead[]
 
@@ -806,13 +906,108 @@ model Customer {
   phone          String?
   createdBy      String
   createdAt      DateTime      @default(now())
+  kind           String        @default("PERSON")
+  legalName      String?
+  taxId          String?
+  active         Boolean       @default(true)
+  creditEnabled  Boolean       @default(false)
+  creditBlocked  Boolean       @default(false)
+  creditLimitCents Int         @default(0)
+  creditTermsDays Int          @default(0)
+  creditNotes    String?
+  fuelAccount    FuelCustomer?
+  retailSales    RetailSale[]
+  creditObligations CreditObligation[]
+  creditPayments CreditPayment[]
   organization   Organization  @relation(fields: [organizationId], references: [id])
   opportunities  Opportunity[]
+  crmQuotes CrmQuote[]
+  crmActivities CrmActivity[]
+  conversations MessageConversation[]
 
   @@id([organizationId, id])
   @@unique([organizationId, email])
   @@unique([organizationId, phone])
   @@index([organizationId, name, id])
+}
+
+enum CreditSource {
+  RETAIL_SALE
+  FUEL_DISPATCH
+}
+
+enum CreditStatus {
+  OPEN
+  PARTIAL
+  PAID
+}
+
+model CreditObligation {
+  organizationId String        @db.Uuid
+  id             String        @db.Uuid
+  customerId     String        @db.Uuid
+  branchId       String        @db.Uuid
+  source         CreditSource
+  saleId         String?       @db.Uuid
+  fuelDispatchId String?       @db.Uuid
+  amountCents    Int
+  settledCents   Int           @default(0)
+  issuedOn       DateTime      @db.Date
+  dueOn          DateTime      @db.Date
+  status         CreditStatus  @default(OPEN)
+  createdBy      String
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+  organization   Organization @relation(fields: [organizationId], references: [id])
+  customer       Customer      @relation(fields: [organizationId, customerId], references: [organizationId, id])
+  branch         Branch        @relation(fields: [organizationId, branchId], references: [organizationId, id])
+  sale           RetailSale?   @relation(fields: [organizationId, saleId], references: [organizationId, id])
+  fuelDispatch   FuelDispatch? @relation(fields: [organizationId, fuelDispatchId], references: [organizationId, id])
+  applications   CreditApplication[]
+
+  @@id([organizationId, id])
+  @@unique([organizationId, saleId])
+  @@unique([organizationId, fuelDispatchId])
+  @@index([organizationId, customerId, dueOn, status])
+  @@index([organizationId, branchId, dueOn, status])
+  @@index([organizationId, branchId, issuedOn])
+}
+
+model CreditPayment {
+  organizationId String         @db.Uuid
+  id             String         @db.Uuid
+  customerId     String         @db.Uuid
+  branchId       String         @db.Uuid
+  amountCents    Int
+  method         SaleMethod
+  reference      String?
+  cashShiftId    String?        @db.Uuid
+  recordedBy     String
+  createdAt      DateTime       @default(now())
+  organization   Organization  @relation(fields: [organizationId], references: [id])
+  customer       Customer       @relation(fields: [organizationId, customerId], references: [organizationId, id])
+  branch         Branch         @relation(fields: [organizationId, branchId], references: [organizationId, id])
+  cashShift      CashShift?     @relation(fields: [organizationId, cashShiftId], references: [organizationId, id])
+  applications   CreditApplication[]
+
+  @@id([organizationId, id])
+  @@index([organizationId, customerId, createdAt])
+  @@index([organizationId, branchId, createdAt])
+}
+
+model CreditApplication {
+  organizationId String           @db.Uuid
+  id             String           @db.Uuid
+  paymentId      String           @db.Uuid
+  obligationId   String           @db.Uuid
+  amountCents    Int
+  createdAt      DateTime         @default(now())
+  payment        CreditPayment    @relation(fields: [organizationId, paymentId], references: [organizationId, id])
+  obligation     CreditObligation @relation(fields: [organizationId, obligationId], references: [organizationId, id])
+
+  @@id([organizationId, id])
+  @@unique([organizationId, paymentId, obligationId])
+  @@index([organizationId, obligationId, createdAt])
 }
 
 enum OpportunityStage {
@@ -836,6 +1031,7 @@ model Opportunity {
 
   @@id([organizationId, id])
   @@index([organizationId, updatedAt, id])
+  crmQuotes CrmQuote[]
 }
 
 model TwoFactor {
@@ -863,11 +1059,15 @@ model PlatformSupportAudit {
   actorId     String
   action      String
   performedAt DateTime @default(now())
+  organizationId String? @db.Uuid
+  reason String?
 }
 
 model LiveSubscription {
   organizationId String             @id @db.Uuid
   attemptId      String             @unique @db.Uuid
+  planVersion    Int?
+  branchLimit    Int?
   plan           String
   amountCents    Int
   state          String
@@ -886,4 +1086,531 @@ model LiveBillingEvent {
   organizationId String           @db.Uuid
   receivedAt     DateTime         @default(now())
   subscription   LiveSubscription @relation(fields: [organizationId], references: [organizationId])
+}
+
+model OrganizationCapability {
+  organizationId String       @db.Uuid
+  capability     String
+  enabled        Boolean
+  updatedBy      String
+  updatedAt      DateTime     @updatedAt
+  organization   Organization @relation(fields: [organizationId], references: [id])
+
+  @@id([organizationId, capability])
+}
+
+model MembershipBranch {
+  organizationId String     @db.Uuid
+  userId         String
+  branchId       String     @db.Uuid
+  membership     Membership @relation(fields: [organizationId, userId], references: [organizationId, userId], onDelete: Cascade)
+  branch         Branch     @relation(fields: [organizationId, branchId], references: [organizationId, id])
+
+  @@id([organizationId, userId, branchId])
+}
+
+
+model MeasureUnit {
+  organizationId String @db.Uuid
+  code String
+  name String
+  dimension String
+  decimals Int @default(0)
+  organization Organization @relation(fields: [organizationId], references: [id])
+  conversions ProductUnitConversion[]
+
+  @@id([organizationId, code])
+}
+
+model ProductUnitConversion {
+  organizationId String @db.Uuid
+  productId String @db.Uuid
+  unitCode String
+  baseUnits Decimal @db.Decimal(18, 6)
+  product Product @relation(fields: [organizationId, productId], references: [organizationId, id])
+  unit MeasureUnit @relation(fields: [organizationId, unitCode], references: [organizationId, code])
+
+  @@id([organizationId, productId, unitCode])
+}
+
+model ProductVariant {
+  organizationId String @db.Uuid
+  productId String @db.Uuid
+  id String @default(uuid()) @db.Uuid
+  code String
+  sku String?
+  name String
+  attributes Json?
+  attributesKey String?
+  barcode String?
+  priceCents Int?
+  unitCostCents Int?
+  active Boolean @default(true)
+  product Product @relation(fields: [organizationId, productId], references: [organizationId, id])
+  serializedItems SerializedItem[]
+  lots Lot[]
+  orderLines PurchaseOrderLine[]
+  saleLines SaleLine[]
+
+  @@id([organizationId, productId, id])
+  @@unique([organizationId, productId, code])
+  @@unique([organizationId, sku])
+  @@unique([organizationId, barcode])
+  @@unique([organizationId, productId, attributesKey])
+  @@index([organizationId, productId, active])
+}
+
+enum SerializedStatus {
+  AVAILABLE
+  RESERVED
+  SOLD
+  RETURNED
+  IN_REVIEW
+  DEFECTIVE
+  WARRANTY
+  IN_TRANSIT
+}
+
+model SerializedItem {
+  organizationId String @db.Uuid
+  productId String @db.Uuid
+  id String @default(uuid()) @db.Uuid
+  branchId String @db.Uuid
+  lotId String @db.Uuid
+  purchaseItemId String? @db.Uuid
+  saleLineId String? @db.Uuid
+  transferId String? @db.Uuid
+  variantId String? @db.Uuid
+  serial String?
+  imei String?
+  imei2 String?
+  status SerializedStatus @default(AVAILABLE)
+  unitCostCents Int?
+  receivedAt DateTime @default(now())
+  product Product @relation(fields: [organizationId, productId], references: [organizationId, id])
+  variant ProductVariant? @relation(fields: [organizationId, productId, variantId], references: [organizationId, productId, id])
+  branch Branch @relation(fields: [organizationId, branchId], references: [organizationId, id])
+  lot Lot @relation(fields: [organizationId, lotId], references: [organizationId, id])
+  purchaseItem PurchaseItem? @relation(fields: [organizationId, purchaseItemId], references: [organizationId, id])
+  saleLine SaleLine? @relation(fields: [organizationId, saleLineId], references: [organizationId, id])
+  transfer StockTransfer? @relation(fields: [organizationId, transferId], references: [organizationId, id])
+
+  @@id([organizationId, id])
+  @@unique([organizationId, productId, serial])
+  @@unique([organizationId, imei])
+  @@unique([organizationId, imei2])
+  @@unique([organizationId, saleLineId])
+  @@index([organizationId, branchId, productId, status])
+  @@index([organizationId, transferId, status])
+}
+
+model AnalyticsDashboard {
+  organizationId String @db.Uuid
+  id             String @db.Uuid
+  name           String
+  description    String @default("")
+  widgets        Json
+  version        Int @default(1)
+  archived       Boolean @default(false)
+  isDefault      Boolean @default(false)
+  updatedAt      DateTime @default(now()) @updatedAt
+  organization   Organization @relation(fields: [organizationId], references: [id])
+
+  @@id([organizationId, id])
+}
+
+model AnalyticsAiConfig {
+  organizationId String @id @db.Uuid
+  enabled        Boolean @default(true)
+  monthlyRequests Int @default(100)
+  organization Organization @relation(fields: [organizationId], references: [id])
+}
+
+model AnalyticsAiRun {
+  organizationId String @db.Uuid
+  id             String @db.Uuid
+  actorId        String
+  model          String
+  tool           String
+  status         String @default("PENDING")
+  inputTokens    Int?
+  outputTokens   Int?
+  elapsedMs      Int?
+  createdAt      DateTime @default(now())
+  organization   Organization @relation(fields: [organizationId], references: [id])
+
+  @@id([organizationId, id])
+  @@index([organizationId, createdAt])
+}
+
+model WorkspaceOnboarding {
+  organizationId String @id @db.Uuid
+  step Int @default(1)
+  version Int @default(1)
+  displayName String?
+  logoData String?
+  completedAt DateTime?
+  organization Organization @relation(fields: [organizationId], references: [id])
+}
+
+model SaasPlanVersion {
+  plan String
+  version Int
+  amountCents Int
+  branchLimit Int?
+  publishedAt DateTime @default(now())
+  @@id([plan, version])
+}
+
+model SaasSubscriptionHistory {
+  organizationId String @db.Uuid
+  id String @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  plan String
+  amountCents Int
+  state String
+  currentEndsAt DateTime?
+  recordedAt DateTime @default(now())
+  organization Organization @relation(fields: [organizationId], references: [id])
+  @@id([organizationId, id])
+  @@index([organizationId, recordedAt])
+}
+
+model SaasRequest {
+  organizationId String @db.Uuid
+  id String @db.Uuid
+  kind String
+  target String?
+  reason String
+  state String @default("OPEN")
+  createdBy String
+  createdAt DateTime @default(now())
+  reviewedBy String?
+  reviewedAt DateTime?
+  reviewNote String?
+  organization Organization @relation(fields: [organizationId], references: [id])
+  @@id([organizationId, id])
+  @@index([organizationId, createdAt])
+}
+
+model PlatformOperator {
+  userId String @id
+  role String
+  active Boolean @default(true)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model PlatformTenantState {
+  organizationId String @id @db.Uuid
+  suspended Boolean @default(false)
+  reason String
+  updatedBy String
+  updatedAt DateTime @default(now())
+  organization Organization @relation(fields: [organizationId], references: [id])
+}
+
+model SaasDemoLead {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name String
+  email String
+  industry String
+  bucket DateTime @db.Date
+  createdAt DateTime @default(now())
+  @@unique([email, bucket])
+  @@index([createdAt])
+}
+
+model SaasDemoRate {
+  fingerprint String @id
+  windowAt DateTime
+  count Int
+}
+
+model AnalyticsSchedule {
+  organizationId String @db.Uuid
+  id String @db.Uuid
+  name String
+  frequency String
+  branches Json
+  channel String
+  createdBy String
+  nextAt DateTime?
+  cancelled Boolean @default(false)
+  organization Organization @relation(fields: [organizationId], references: [id])
+  executions AnalyticsExecution[]
+  @@id([organizationId, id])
+  @@index([nextAt])
+}
+
+model AnalyticsExecution {
+  organizationId String @db.Uuid
+  id String @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  scheduleId String @db.Uuid
+  dueAt DateTime
+  status String @default("READY")
+  attempts Int @default(0)
+  leaseUntil DateTime?
+  finishedAt DateTime?
+  result Json?
+  schedule AnalyticsSchedule @relation(fields: [organizationId, scheduleId], references: [organizationId, id])
+  @@id([organizationId, id])
+  @@unique([organizationId, scheduleId, dueAt])
+  @@index([status, dueAt])
+}
+
+model PlatformFeatureFlag {
+  capability String
+  scope String
+  target String
+  enabled Boolean
+  updatedAt DateTime @default(now())
+  @@id([capability, scope, target])
+}
+
+model FiscalSetup {
+  organizationId String @db.Uuid
+  branchId String @db.Uuid
+  branch Branch @relation(fields: [organizationId, branchId], references: [organizationId, id])
+  taxId String
+  legalName String
+  establishment String
+  tradeName String
+  address String
+  postalCode String
+  municipality String
+  department String
+  credentials String
+  version Int @default(1)
+  verifiedAt DateTime?
+  verifiedBy String?
+
+  @@id([organizationId, branchId])
+}
+
+model FiscalDocument {
+  organizationId String @db.Uuid
+  saleId String @db.Uuid
+  sale RetailSale @relation(fields: [organizationId, saleId], references: [organizationId, id])
+  branchId String @db.Uuid
+  state String @default("READY")
+  snapshot Json
+  totalCents Int
+  recipient String
+  setupVersion Int
+  reference String @unique @db.Uuid
+  createdBy String
+  createdAt DateTime @default(now())
+  submittedBy String?
+  submittedAt DateTime?
+  resolvedAt DateTime?
+  authorization String?
+  series String?
+  serial String?
+  xml Bytes?
+  pdf Bytes?
+
+  @@id([organizationId, saleId])
+  @@index([organizationId, createdAt])
+}
+
+model BillingPayment {
+  intentId String @id
+  organizationId String @db.Uuid
+  subscriptionId String
+  deliveryId String @unique
+  amountCents Int
+  currency String @default("GTQ")
+  receivedAt DateTime @default(now())
+
+  @@index([organizationId, receivedAt])
+}
+
+model CrmQuote {
+  organizationId String @db.Uuid
+  id String @db.Uuid
+  branchId String @db.Uuid
+  branch Branch @relation(fields: [organizationId, branchId], references: [organizationId, id])
+  customerId String @db.Uuid
+  customer Customer @relation(fields: [organizationId, customerId], references: [organizationId, id])
+  opportunityId String? @db.Uuid
+  opportunity Opportunity? @relation(fields: [organizationId, opportunityId], references: [organizationId, id])
+  state String @default("DRAFT")
+  version Int @default(1)
+  snapshot Json
+  totalCents Int
+  discountCents Int
+  validUntil DateTime
+  saleId String? @db.Uuid
+  sale RetailSale? @relation(fields: [organizationId, saleId], references: [organizationId, id])
+  shareHash String? @unique
+  createdAt DateTime @default(now())
+  createdBy String
+  decisionBy String?
+  decisionAt DateTime?
+  events CrmQuoteEvent[]
+  access CrmQuoteAccess[]
+
+  @@id([organizationId, id])
+  @@unique([organizationId, saleId])
+  @@index([organizationId, customerId, createdAt])
+}
+
+model CrmActivity {
+  organizationId String @db.Uuid
+  id String @db.Uuid
+  customerId String @db.Uuid
+  customer Customer @relation(fields: [organizationId, customerId], references: [organizationId, id])
+  kind String
+  title String
+  dueAt DateTime?
+  completedAt DateTime?
+  createdBy String
+  createdAt DateTime @default(now())
+
+  @@id([organizationId, id])
+  @@index([organizationId, customerId, createdAt])
+}
+
+model MessageChannel {
+  organizationId String @db.Uuid
+  id String @db.Uuid
+  wabaId String
+  phoneNumberId String @unique
+  displayPhone String
+  credentials String
+  state String
+  createdBy String
+  verifiedAt DateTime
+  conversations MessageConversation[]
+
+  @@id([organizationId, id])
+}
+
+model MessageConversation {
+  organizationId String @db.Uuid
+  id String @db.Uuid
+  channelId String @db.Uuid
+  channel MessageChannel @relation(fields: [organizationId, channelId], references: [organizationId, id])
+  customerId String @db.Uuid
+  customer Customer @relation(fields: [organizationId, customerId], references: [organizationId, id])
+  phone String
+  state String @default("OPEN")
+  assignedTo String?
+  consent String @default("UNSPECIFIED")
+  consentEvidence String?
+  consentAt DateTime?
+  consentBy String?
+  lastInboundAt DateTime?
+  updatedAt DateTime @default(now())
+  controlVersion Int @default(1)
+  messages ConversationMessage[]
+
+  @@id([organizationId, id])
+  @@unique([organizationId, channelId, phone])
+  @@index([organizationId, updatedAt])
+}
+
+model ConversationMessage {
+  organizationId String @db.Uuid
+  id String @db.Uuid
+  conversationId String @db.Uuid
+  conversation MessageConversation @relation(fields: [organizationId, conversationId], references: [organizationId, id])
+  externalId String?
+  direction String
+  kind String
+  state String
+  content String
+  actorId String?
+  createdAt DateTime @default(now())
+
+  @@id([organizationId, id])
+  @@unique([organizationId, externalId])
+  @@index([organizationId, conversationId, createdAt])
+}
+
+model WhatsAppDelivery {
+  phoneNumberId String
+  externalId String
+  status String
+  occurredAt DateTime
+
+  @@id([phoneNumberId, externalId, status])
+}
+
+model CrmQuoteEvent {
+  organizationId String @db.Uuid
+  id String @db.Uuid
+  quoteId String @db.Uuid
+  quote CrmQuote @relation(fields: [organizationId, quoteId], references: [organizationId, id])
+  actorId String
+  action String
+  evidence String?
+  createdAt DateTime @default(now())
+
+  @@id([organizationId, id])
+  @@index([organizationId, quoteId, createdAt])
+}
+
+model CrmQuoteAccess {
+  organizationId String @db.Uuid
+  quoteId String @db.Uuid
+  quote CrmQuote @relation(fields: [organizationId, quoteId], references: [organizationId, id])
+  day DateTime @db.Date
+  count Int @default(1)
+  lastOpenedAt DateTime @default(now())
+
+  @@id([organizationId, quoteId, day])
+}
+
+model ArmAgent {
+  organizationId String @id @db.Uuid
+  state String @default("DRAFT")
+  published Int?
+  revision Int @default(1)
+  updatedBy String
+  updatedAt DateTime @updatedAt
+  versions ArmVersion[]
+}
+
+model ArmVersion {
+  organizationId String @db.Uuid
+  number Int
+  agent ArmAgent @relation(fields: [organizationId], references: [organizationId])
+  settings Json
+  createdBy String
+  createdAt DateTime @default(now())
+  runs ArmRun[]
+
+  @@id([organizationId, number])
+}
+
+model ArmRun {
+  organizationId String @db.Uuid
+  id String @db.Uuid
+  version Int
+  agentVersion ArmVersion @relation(fields: [organizationId, version], references: [organizationId, number])
+  agentRevision Int
+  branchId String @db.Uuid
+  conversationId String? @db.Uuid
+  conversationVersion Int?
+  actorId String
+  mode String
+  provider String
+  digest String
+  input Json
+  result Json?
+  state String @default("QUEUED")
+  createdAt DateTime @default(now())
+  startedAt DateTime?
+  finishedAt DateTime?
+  latencyMs Int?
+  inputTokens Int?
+  outputTokens Int?
+  model String?
+  decidedBy String?
+  decidedAt DateTime?
+  quoteId String? @db.Uuid
+
+  @@id([organizationId, id])
+  @@index([state, createdAt])
+  @@index([organizationId, createdAt])
 }

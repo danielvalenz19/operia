@@ -30,7 +30,14 @@ async function summary(tx: Transaction, organizationId: string, branchId: string
     select: { quantity: true, unitCostCents: true },
     take: 5001,
   });
-  if ([retail, returns, purchases].some((items) => items.length > 5000)) throw new ApiError(400, "Seleccioná un período más corto para generar el reporte.");
+  const collectionStart = new Date(`${dateOnly(from)}T00:00:00-06:00`);
+  const collectionEnd = new Date(`${dateOnly(outDate)}T00:00:00-06:00`);
+  const [creditSales, collections, expenseItems] = await Promise.all([
+    tx.retailSale.aggregate({ where: { ...scope, businessDate: dateFilter }, _sum: { creditCents: true } }),
+    tx.creditPayment.aggregate({ where: { ...scope, createdAt: { gte: collectionStart, lt: collectionEnd } }, _sum: { amountCents: true } }),
+    tx.operationalExpense.findMany({ where: { ...scope, businessDate: dateFilter }, select: { amountCents: true, method: true }, take: 5001 }),
+  ]);
+  if ([retail, returns, purchases, expenseItems].some((items) => items.length > 5000)) throw new ApiError(400, "Seleccioná un período más corto para generar el reporte.");
   const byProduct = await tx.lot.groupBy({
     by: ["productId"], where: { ...scope, quarantined: false, OR: [{ expiresAt: null }, { expiresAt: { gte: start } }] }, _sum: { quantity: true },
   });
@@ -60,9 +67,14 @@ async function summary(tx: Transaction, organizationId: string, branchId: string
   }
   const soldCents = retail.reduce((sum, item) => sum + item.totalCents, 0);
   const returnedCents = returns.reduce((sum, item) => sum + item.totalCents, 0);
+  const expensesCents = expenseItems.reduce((sum, item) => sum + item.amountCents, 0);
+  const cashExpensesCents = expenseItems.filter((item) => item.method === "CASH").reduce((sum, item) => sum + item.amountCents, 0);
   return {
     from: dateOnly(from), to: dateOnly(to), branchName: branch.name, sales: retail.length, soldCents, returnedCents,
     netCents: soldCents - returnedCents, cashSalesCents, electronicCents, costCents, uncostedUnits,
+    creditSalesCents: creditSales._sum.creditCents ?? 0, collectionsCents: collections._sum.amountCents ?? 0,
+    expensesCents, cashExpensesCents, nonCashExpensesCents: expensesCents - cashExpensesCents,
+    grossMarginCents: uncostedUnits ? null : soldCents - returnedCents - costCents,
     stockUnits: [...stock.values()].reduce((sum, quantity) => sum + quantity, 0),
     stockLow: minimums.filter((product) => (stock.get(product.id) ?? 0) < product.minimumStock).length,
     expiringLots: await tx.lot.count({ where: { ...scope, quarantined: false, quantity: { gt: 0 }, expiresAt: { gte: start, lte: horizon } } }),
@@ -85,7 +97,7 @@ reporting.get<"/reports", { slug: string }>("/reports", async (req, res) => {
       return `"${sanitized.replaceAll('"', '""')}"`;
     };
     const rows = ["Indicador,Valor", ...reportRows(data).map((pair) => pair.map(csvCell).join(","))];
-    res.type("text/csv; charset=utf-8").attachment("reporte-operia.csv").send("\uFEFF" + rows.join("\r\n"));
+    res.type("text/csv; charset=utf-8").attachment("reporte-cuadrevo.csv").send("\uFEFF" + rows.join("\r\n"));
     return;
   }
   res.json(data);

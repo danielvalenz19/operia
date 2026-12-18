@@ -13,4 +13,4 @@ export async function request<T>(url: string, body?: object, signal?: AbortSigna
   return response.json();
 }
 
-export const message = (error: unknown) => error instanceof RequestError ? error.message : "No se pudo conectar con Operia. Volvé a intentarlo.";
+export const message = (error: unknown) => error instanceof RequestError ? error.message : "No se pudo conectar con Cuadrevo. Volvé a intentarlo.";

@@ -1,0 +1,5 @@
+# Cotizaciones
+
+El borrador captura variante, precio del catálogo, disponibilidad vendible por sucursal, cliente, descuento y vigencia en Guatemala. Su creación permite asociar una oportunidad del contacto y conserva las existencias disponibles en la cotización. La emisión requiere aprobación explícita de descuento y las decisiones del cliente se registran con evidencia. Las transiciones conservan historial en PostgreSQL.
+
+El enlace usa un token aleatorio de 256 bits. Se guarda únicamente el hash, el documento vence y el propietario puede revocarlo. La ruta pública entrega importes y artículos y agrega accesos por día sin identificar al visitante. Al convertir en efectivo, POS valida caja, cliente, precios, variante, inventario y total, y vincula la venta en la misma transacción. El documento se guarda como PDF desde el diálogo de impresión del navegador. Quedan pendientes la edición por revisiones, cotizaciones serializadas, presentaciones y una plantilla de PDF con todos los datos del brief.

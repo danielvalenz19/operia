@@ -8,7 +8,17 @@ test("registro, empresa y consulta de lotes desde el navegador", async ({ page }
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
 
+  let releaseSession!: () => void;
+  const session = new Promise<void>((resolve) => { releaseSession = resolve; });
+  await page.route("**/api/auth/get-session*", async (route) => {
+    await session;
+    await route.continue();
+  });
   await page.goto("/");
+  const launch = page.getByRole("status", { name: "Cargando Cuadrevo…" });
+  await expect(launch).toBeVisible();
+  releaseSession();
+  await expect(launch).toBeHidden();
   await page.getByRole("button", { name: "Creá una cuenta" }).click();
   await page.getByRole("textbox", { name: "Nombre", exact: true }).fill("Andrea López");
   await page.getByLabel("Correo electrónico").fill(email);
@@ -46,8 +56,25 @@ test("registro, empresa y consulta de lotes desde el navegador", async ({ page }
   await dialog.getByRole("button", { name: "Cerrar detalle" }).click();
   await expect(dialog).toBeHidden();
 
+  let releaseSearch!: () => void;
+  const search = new Promise<void>((resolve) => { releaseSearch = resolve; });
+  await page.route("**/lots?*desconocido*", async (route) => {
+    await search;
+    await route.continue();
+  });
   await page.getByLabel("Buscar producto o lote").fill("desconocido");
   await page.getByRole("button", { name: "Buscar", exact: true }).click();
+  const loading = page.getByRole("status", { name: "Cargando lotes…" });
+  await expect(loading).toBeVisible();
+  const animation = () => loading.locator(":scope > div").evaluate((element) =>
+    getComputedStyle(element, "::after").animationName);
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await expect.poll(animation).toBe("sk-light");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect.poll(animation).toBe("none");
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  releaseSearch();
+  await expect(loading).toBeHidden();
   await expect(page.getByText("Ningún lote coincide con los filtros.")).toBeVisible();
   await page.getByRole("button", { name: "Limpiar filtros" }).click();
   await expect(row).toBeVisible();
@@ -82,6 +109,23 @@ test("registro, empresa y consulta de lotes desde el navegador", async ({ page }
   await page.reload();
   await expect(row).toBeVisible();
   await expect(page.getByRole("complementary")).toHaveCount(1);
+  await expect(page).toHaveTitle("Inventario | Cuadrevo");
+  await page.getByRole("button", { name: "Contraer menú" }).click();
+  await page.keyboard.press("Control+k");
+  const finder = page.getByRole("dialog", { name: "Buscar módulo" });
+  await finder.getByRole("textbox").fill("inicio");
+  await finder.getByRole("textbox").press("Enter");
+  await expect(page).toHaveTitle("Inicio | Cuadrevo");
+  await expect(page.getByRole("heading", { name: "Ventas netas" })).toBeVisible();
+  const branch = page.getByRole("combobox", { name: "Sucursal", exact: true });
+  await branch.click();
+  await expect(page.getByRole("option", { name: "Sucursal principal" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(branch).toBeFocused();
+  await page.getByRole("button", { name: "Ver existencias" }).click();
+  await expect(branch).toContainText("Sucursal principal");
+  await expect(row).toBeVisible();
+  await page.getByRole("button", { name: "Expandir menú" }).click();
   for (const width of [1440, 768, 390, 320]) {
     await page.setViewportSize({ width, height: 900 });
     const sizes = await page.evaluate(() => ({ width: innerWidth, scroll: document.documentElement.scrollWidth }));
@@ -99,7 +143,7 @@ test("registro, empresa y consulta de lotes desde el navegador", async ({ page }
   await expect(row).toBeVisible();
 
   await page.getByRole("button", { name: "Cerrar sesión" }).click();
-  await expect(page.getByRole("heading", { name: "Iniciá sesión" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Ingresá a Cuadrevo" })).toBeVisible();
   await page.getByLabel("Correo electrónico").fill(email);
   await page.getByLabel("Contraseña").fill(password);
   await page.getByRole("button", { name: "Ingresar" }).click();

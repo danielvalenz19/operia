@@ -1,4 +1,5 @@
-import { createHash } from "node:crypto";
+import { enforceBranchLimit } from "./operations/saas";
+import { createHash, randomUUID } from "node:crypto";
 import { Router, type Response } from "express";
 import {
   fuels, closingDifferences, fuelAmounts, fuelClosingFilter, fuelClosingInput, fuelCustomerInput, fuelDispatchInput, fuelMovementDay, fuelPaymentInput, fuelPriceInput, fuelReceiptInput, fuelSettingsInput, fuelStationInput,
@@ -186,8 +187,12 @@ fuelRouter.post<"/receipts", { slug: string }>("/receipts", async (req, res) => 
     if (input.businessDate > dateWindow().today) throw new ApiError(400, "Registrá una entrada de hoy o de una fecha anterior.");
     const branch = await tx.branch.findUnique({ where: { organizationId_id: { organizationId, id: input.branchId } }, select: { id: true } });
     if (!branch) throw new ApiError(404, "Estación no encontrada.");
+    const supplier = input.supplierId ? await tx.supplier.findUnique({
+      where: { organizationId_id: { organizationId, id: input.supplierId } }, select: { name: true, active: true },
+    }) : null;
+    if (input.supplierId && !supplier?.active) throw new ApiError(404, "Proveedor no encontrado.");
     const receipt = await tx.fuelReceipt.create({
-      data: { ...input, organizationId, recordedBy, requestHash, businessDate: new Date(input.businessDate) },
+      data: { ...input, supplier: supplier?.name ?? input.supplier, organizationId, recordedBy, requestHash, businessDate: new Date(input.businessDate) },
       select: { id: true },
     });
     return { created: true, id: receipt.id };
@@ -258,6 +263,7 @@ fuelRouter.post<"/stations", { slug: string }>("/stations", async (req, res) => 
   try {
     const station = await fuelOwner(res, req.params.slug, async (tx, organizationId) => {
       await requiredSettings(tx, organizationId);
+      await enforceBranchLimit(tx, organizationId);
       return tx.branch.create({ data: { organizationId, name: input.name }, select: { id: true, name: true } });
     }, true);
     res.status(201).json(station);
@@ -288,7 +294,20 @@ fuelRouter.post<"/customers", { slug: string }>("/customers", async (req, res) =
   try {
     const result = await fuelOwner(res, req.params.slug, async (tx, organizationId) => {
       if (!(await requiredSettings(tx, organizationId)).creditEnabled) throw new ApiError(409, "El crédito está desactivado.");
-      return tx.fuelCustomer.create({ data: { ...input, organizationId }, select: { id: true } });
+      const existing = input.customerId ? await tx.customer.findUnique({
+        where: { organizationId_id: { organizationId, id: input.customerId } },
+        select: { id: true, name: true, active: true, creditEnabled: true, creditLimitCents: true, creditTermsDays: true },
+      }) : null;
+      if (input.customerId && !existing?.active) throw new ApiError(404, "Cliente no encontrado.");
+      await lockOperations(tx, organizationId);
+      const customer = existing ?? await tx.customer.create({
+        data: { organizationId, id: randomUUID(), name: input.name, createdBy: res.locals.userId,
+          creditEnabled: true, creditLimitCents: input.creditCents, creditTermsDays: input.termsDays }, select: { id: true, name: true },
+      });
+      if (existing) await tx.customer.update({ where: { organizationId_id: { organizationId, id: customer.id } }, data: {
+        creditEnabled: true, creditLimitCents: input.creditCents, creditTermsDays: input.termsDays,
+      } });
+      return tx.fuelCustomer.create({ data: { ...input, name: customer.name, customerId: customer.id, organizationId }, select: { id: true, customerId: true } });
     }, true);
     res.status(201).json(result);
   } catch (error) {
@@ -316,6 +335,30 @@ async function stationCash(
   await tx.cashMovement.create({ data: { organizationId, shiftId: shift.id, actorId, kind: "SALE", amountCents, reason } });
 }
 
+fuelRouter.post<"/customers/:customerId/link", { slug: string; customerId: string }>("/customers/:customerId/link", async (req, res) => {
+  const extensionId = body(lotIdInput, req.params.customerId, "Cliente de combustible inválido.");
+  const customerId = body(lotIdInput, req.body?.customerId, "Cliente inválido.");
+  const result = await fuelOwner(res, req.params.slug, async (tx, organizationId) => {
+    const key = { organizationId, id: extensionId };
+    const extension = await tx.fuelCustomer.findUnique({ where: { organizationId_id: key }, select: { customerId: true } });
+    const customer = await tx.customer.findUnique({ where: { organizationId_id: { organizationId, id: customerId } }, select: {
+      active: true, creditLimitCents: true, creditTermsDays: true, creditEnabled: true,
+      fuelAccount: { select: { id: true } },
+    } });
+    if (!extension || !customer?.active) throw new ApiError(404, "Cliente no encontrado.");
+    if (extension.customerId === customerId) return { customerId };
+    if (extension.customerId || customer.fuelAccount) throw new ApiError(409, "Ya existe un vínculo. Revisá los registros antes de reasignarlos.");
+    await lockOperations(tx, organizationId);
+    const account = await tx.fuelCustomer.update({ where: { organizationId_id: key }, data: { customerId }, select: { customerId: true, creditCents: true, termsDays: true } });
+    await tx.customer.update({ where: { organizationId_id: { organizationId, id: customerId } }, data: {
+      creditEnabled: true, creditLimitCents: Math.max(customer.creditLimitCents, account.creditCents),
+      creditTermsDays: customer.creditEnabled ? customer.creditTermsDays : account.termsDays,
+    } });
+    return { customerId: account.customerId };
+  }, true);
+  res.json(result);
+});
+
 fuelRouter.post<"/dispatches", { slug: string }>("/dispatches", async (req, res) => {
   const input = body(fuelDispatchInput, req.body, "Revisá el combustible, los galones, el descuento y el cliente.");
   const requestHash = createHash("sha256").update(JSON.stringify(input)).digest("hex");
@@ -338,19 +381,33 @@ fuelRouter.post<"/dispatches", { slug: string }>("/dispatches", async (req, res)
     if (total <= 0) throw new ApiError(400, "El total del despacho debe ser mayor que Q0.");
 
     let dueOn: Date | null = null;
-    if (input.customerId) {
+    let sharedCustomerId: string | null = null;
+    if (input.type === "CREDIT") {
+      if (!input.customerId) throw new ApiError(400, "Elegí un cliente para registrar el despacho al crédito.");
       if (!settings.creditEnabled) throw new ApiError(409, "El crédito está desactivado.");
-      const customer = await tx.fuelCustomer.findUnique({ where: { organizationId_id: { organizationId, id: input.customerId } } });
-      if (!customer) throw new ApiError(404, "Cliente no encontrado.");
-      const existing = await tx.fuelDispatch.aggregate({
-        where: { organizationId, customerId: customer.id, outstandingCents: { gt: 0 } },
-        _sum: { outstandingCents: true },
+      const customer = await tx.fuelCustomer.findUnique({ where: { organizationId_id: { organizationId, id: input.customerId } },
+        select: { id: true, customerId: true } });
+      if (!customer?.customerId) throw new ApiError(404, "El cliente de combustible debe vincularse al directorio compartido.");
+      await lockOperations(tx, organizationId);
+      const shared = await tx.customer.findUnique({ where: { organizationId_id: { organizationId, id: customer.customerId } },
+        select: { id: true, creditEnabled: true, creditBlocked: true, creditLimitCents: true, creditTermsDays: true } });
+      if (!shared?.creditEnabled || shared.creditBlocked || shared.creditLimitCents <= 0) {
+        throw new ApiError(409, "El cliente no tiene crédito autorizado.");
+      }
+      const existing = await tx.creditObligation.aggregate({
+        where: { organizationId, customerId: shared.id, status: { not: "PAID" } },
+        _sum: { amountCents: true, settledCents: true },
       });
-      if ((existing._sum.outstandingCents ?? 0) + total > customer.creditCents) {
+      const outstanding = (existing._sum.amountCents ?? 0) - (existing._sum.settledCents ?? 0);
+      if (outstanding + total > shared.creditLimitCents) {
         throw new ApiError(409, "Este despacho supera el límite de crédito disponible.");
       }
       dueOn = new Date(start);
-      dueOn.setUTCDate(dueOn.getUTCDate() + customer.termsDays);
+      dueOn.setUTCDate(dueOn.getUTCDate() + shared.creditTermsDays);
+      sharedCustomerId = shared.id;
+    } else if (input.customerId) {
+      const customer = await tx.fuelCustomer.findUnique({ where: { organizationId_id: { organizationId, id: input.customerId } }, select: { id: true } });
+      if (!customer) throw new ApiError(404, "Cliente no encontrado.");
     }
 
     if (input.type === "CREDIT" && (input.paymentMethod || input.cashShiftId)) throw new ApiError(400, "El medio de cobro se registra al abonar el crédito.");
@@ -365,6 +422,10 @@ fuelRouter.post<"/dispatches", { slug: string }>("/dispatches", async (req, res)
       },
       include: dispatchDetails,
     });
+    if (dueOn && sharedCustomerId) await tx.creditObligation.create({ data: {
+      organizationId, id: randomUUID(), customerId: sharedCustomerId, branchId: input.branchId, source: "FUEL_DISPATCH",
+      fuelDispatchId: input.id, amountCents: total, issuedOn: start, dueOn, status: "OPEN", createdBy: recordedBy,
+    } });
     return displayDispatch(created);
   }, true);
   res.json(result);
@@ -383,18 +444,33 @@ fuelRouter.post<"/payments", { slug: string }>("/payments", async (req, res) => 
     }
     const dispatch = await tx.fuelDispatch.findUnique({
       where: { organizationId_id: { organizationId, id: input.dispatchId } },
-      select: { type: true, outstandingCents: true, branchId: true },
+      select: { type: true, outstandingCents: true, branchId: true, customer: { select: { customerId: true } } },
     });
     if (!dispatch || dispatch.type !== "CREDIT") throw new ApiError(404, "Despacho a crédito no encontrado.");
     if (input.amountCents > dispatch.outstandingCents) throw new ApiError(409, "El abono supera el saldo pendiente.");
     const paymentMethod = input.paymentMethod ?? "CASH";
+    await lockOperations(tx, organizationId);
     await stationCash(tx, organizationId, recordedBy, dispatch.branchId, input.cashShiftId, paymentMethod, input.amountCents, "Abono de combustible");
+    const obligation = await tx.creditObligation.findUnique({ where: { organizationId_fuelDispatchId: { organizationId, fuelDispatchId: input.dispatchId } } });
+    if (!obligation || !dispatch.customer?.customerId) throw new ApiError(409, "La cuenta de este despacho requiere revisión antes de registrar el abono.");
     await tx.fuelDispatch.update({
       where: { organizationId_id: { organizationId, id: input.dispatchId } },
       data: { outstandingCents: { decrement: input.amountCents } },
       select: { id: true },
     });
     await tx.fuelPayment.create({ data: { ...input, organizationId, recordedBy, paymentMethod }, select: { id: true } });
+    const nextSettled = obligation.settledCents + input.amountCents;
+    await tx.creditObligation.update({ where: { organizationId_id: { organizationId, id: obligation.id } }, data: {
+      settledCents: nextSettled, status: nextSettled >= obligation.amountCents ? "PAID" : "PARTIAL",
+    } });
+    await tx.creditPayment.create({ data: {
+      organizationId, id: input.id, customerId: dispatch.customer.customerId, branchId: dispatch.branchId,
+      amountCents: input.amountCents, method: paymentMethod, reference: input.reference, cashShiftId: input.cashShiftId,
+      recordedBy,
+    } });
+    await tx.creditApplication.create({ data: {
+      organizationId, id: randomUUID(), paymentId: input.id, obligationId: obligation.id, amountCents: input.amountCents,
+    } });
     return { id: input.id };
   }, true);
   res.json(result);

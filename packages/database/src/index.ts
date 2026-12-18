@@ -7,14 +7,23 @@ const connectionString = process.env.APP_DATABASE_URL;
 if (!connectionString) throw new Error("APP_DATABASE_URL es requerida.");
 
 export const authPool = new Pool({ connectionString });
-export const db = new PrismaClient({ adapter: new PrismaPg({ connectionString }) });
-export type Transaction = Prisma.TransactionClient;
+authPool.on("error", () => {
+  console.error(JSON.stringify({ level: "error", component: "authPool", message: "Se perdió una conexión inactiva a PostgreSQL." }));
+});
 
-export function asUser<T>(userId: string, run: (tx: Transaction) => Promise<T>) {
+export function createDatabaseClient(databaseUrl: string) {
+  return new PrismaClient({ adapter: new PrismaPg({ connectionString: databaseUrl }) });
+}
+
+export const db = createDatabaseClient(connectionString);
+export type Transaction = Prisma.TransactionClient;
+export type { Prisma };
+
+export function asUser<T>(userId: string, run: (tx: Transaction) => Promise<T>, timeout?: number) {
   return db.$transaction(async (tx) => {
     await tx.$queryRaw`SELECT set_config('operia.user_id', ${userId}, true)`;
     return run(tx);
-  });
+  }, timeout ? { timeout } : undefined);
 }
 
 export async function selectWorkspace(tx: Transaction, organizationId: string) {

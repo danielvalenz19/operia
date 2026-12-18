@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState, type FormEvent } from "react";
-import { catalogInput, presentationInput, scaledInput, type CatalogPage, type CatalogProduct, type ImportPreview, type Workspace } from "@operia/contracts";
+import { catalogInput, presentationInput, scaledInput, variantInput, type CatalogPage, type CatalogProduct, type ImportPreview, type Workspace } from "@operia/contracts";
 import { message, request } from "../../lib/api";
 import { ActionForm } from "../ui/action-form";
 import { Button } from "../ui/button";
@@ -48,13 +48,22 @@ export function CatalogScreen({ space }: { space: Workspace }) {
         {result.data?.products.length ? <ul className="ops-records">{result.data.products.map((product) =>
           <li key={product.id} className="ops-record">
             <div className="ops-record-main"><strong>{product.name}</strong><small>{product.sku}{product.category ? ` · ${product.category}` : ""}</small>
-              <small>{product.active ? (product.restricted ? "Venta restringida" : "Activo") : "Archivado"}{!product.trackLots ? " · Sin seguimiento por lote" : ""}</small></div>
+              <small>{product.active ? (product.restricted ? "Venta restringida" : "Activo") : "Archivado"}{!product.trackLots ? " · Sin seguimiento por lote" : ""}{product.trackSerialized ? " · Seguimiento por serie/IMEI" : ""}</small></div>
             <div><strong>{money(product.priceCents)}</strong><small>por {product.baseUnit.toLocaleLowerCase("es-GT")}</small></div>
             <div><strong>{product.available} disponibles</strong><small>{product.available < product.minimumStock ? "Bajo mínimo" : `Mínimo ${product.minimumStock}`}</small></div>
             <div className="ops-actions"><ProductEditor key={JSON.stringify(product)} product={product} base={base} onSaved={() => saved("Producto actualizado.")} />
-              <PresentationEditor product={product} base={base} onSaved={() => saved("Presentación agregada.")} /></div>
+              <PresentationEditor product={product} base={base} onSaved={() => saved("Presentación agregada.")} />
+              <VariantEditor product={product} base={base} onSaved={() => saved("Variante guardada.")} /></div>
             {product.presentations.length > 0 && <details className="ops-record-extra"><summary>Presentaciones ({product.presentations.length})</summary>
               <ul>{product.presentations.map((item) => <li key={item.id}>{item.name} · {item.baseUnits} unidades base · {money(item.priceCents)}{item.barcode ? ` · ${item.barcode}` : ""}</li>)}</ul>
+            </details>}
+            {product.variants.length > 0 && <details className="ops-record-extra"><summary>Variantes ({product.variants.length})</summary>
+              <ul>{product.variants.map((variant) => <li key={variant.id}>
+                <strong>{variant.name}</strong> · {variant.sku} · {variant.available} disponibles · {variant.priceCents === null ? "precio del producto" : money(variant.priceCents)}
+                {variant.barcode ? ` · ${variant.barcode}` : ""} · {Object.entries(variant.attributes).map(([key, value]) => `${key}: ${value}`).join(" · ")}
+                {!variant.active ? " · Inactiva" : ""}
+                <VariantEditor product={product} variant={variant} base={base} onSaved={() => saved("Variante actualizada.")} />
+              </li>)}</ul>
             </details>}
           </li>)}</ul> : <p className="ops-state muted">No hay productos para estos filtros.</p>}
         <Pager page={page} total={result.data?.total ?? 0} change={setPage} />
@@ -68,7 +77,8 @@ function ProductEditor({ base, product, onSaved }: { base: string; product?: Cat
     onSave={async (form) => {
       const model = catalogInput.safeParse({
         ...Object.fromEntries(form), priceCents: scaledInput(form.get("price"), 2), minimumStock: Number(form.get("minimumStock")),
-        trackLots: form.get("trackLots") === "on", active: form.get("active") === "on", restricted: form.get("restricted") === "on",
+        trackLots: form.get("trackLots") === "on", trackSerialized: form.get("trackSerialized") === "on",
+        active: form.get("active") === "on", restricted: form.get("restricted") === "on",
       });
       if (!model.success) throw new Error("Revisá los datos del producto.");
       return request(`${base}/catalog/products${product ? `/${product.id}` : ""}`, model.data);
@@ -83,6 +93,7 @@ function ProductEditor({ base, product, onSaved }: { base: string; product?: Cat
       <div className="field-pair"><label>Precio por unidad (Q)<input className="op-input" name="price" inputMode="decimal" required maxLength={11} defaultValue={((product?.priceCents ?? 0) / 100).toFixed(2)} /></label>
         <label>Stock mínimo<input className="op-input" name="minimumStock" type="number" min="0" max="1000000" defaultValue={product?.minimumStock ?? 0} required /></label></div>
       <label className="fuel-check"><input type="checkbox" name="trackLots" defaultChecked={product?.trackLots ?? true} /> Controlar por lote y vencimiento</label>
+      <label className="fuel-check"><input type="checkbox" name="trackSerialized" defaultChecked={product?.trackSerialized ?? false} /> Controlar cada unidad por serie o IMEI</label>
       <label className="fuel-check"><input type="checkbox" name="active" defaultChecked={product?.active ?? true} /> Producto activo</label>
       <label className="fuel-check"><input type="checkbox" name="restricted" defaultChecked={product?.restricted} /> Restringir venta</label>
     </>} />;
@@ -101,6 +112,43 @@ function PresentationEditor({ base, product, onSaved }: { base: string; product:
     <div className="field-pair"><label>Unidades base<input name="baseUnits" className="op-input" type="number" min="1" max="1000000" required /></label>
       <label>Precio de la presentación (Q)<input name="price" className="op-input" inputMode="decimal" maxLength={11} required /></label></div>
   </>} />;
+}
+
+function VariantEditor({ base, product, variant, onSaved }: { base: string; product: CatalogProduct; variant?: CatalogProduct["variants"][number]; onSaved: () => void }) {
+  const existingAttributes = Object.entries(variant?.attributes ?? {});
+  const attributeRows = [...existingAttributes, ...Array.from({ length: Math.max(0, 3 - existingAttributes.length) }, () => ["", ""])];
+  return <ActionForm label={variant ? `Editar variante ${variant.name}` : "Agregar variante"} secondary={!!variant} onSaved={onSaved}
+    onSave={async (form) => {
+      const attributes: Record<string, string> = {};
+      for (let index = 0; index < 3; index++) {
+        const key = String(form.get(`attribute-name-${index}`) ?? "").trim();
+        const value = String(form.get(`attribute-value-${index}`) ?? "").trim();
+        if (!!key !== !!value) throw new Error("Completá tanto el nombre como el valor de cada atributo.");
+        if (key && value) attributes[key] = value;
+      }
+      const input = variantInput.safeParse({
+        code: form.get("sku"), name: form.get("name"), barcode: form.get("barcode"), attributes,
+        priceCents: form.get("price") ? scaledInput(form.get("price"), 2) : null,
+        unitCostCents: form.get("cost") ? scaledInput(form.get("cost"), 2) : null,
+        active: form.get("active") === "on",
+      });
+      if (!input.success) throw new Error("Revisá el SKU, los atributos y el precio de la variante.");
+      return request(`${base}/catalog/products/${product.id}/variants${variant ? `/${variant.id}` : ""}`, input.data);
+    }}
+    form={<>
+      <div className="field-pair"><label>SKU de la variante<input className="op-input" name="sku" required maxLength={64} defaultValue={variant?.sku ?? ""} /></label>
+        <label>Nombre visible<input className="op-input" name="name" required maxLength={80} defaultValue={variant?.name ?? ""} placeholder="Negro · 128 GB" /></label></div>
+      <label>Código de barras (opcional)<input className="op-input" name="barcode" maxLength={64} defaultValue={variant?.barcode ?? ""} /></label>
+      {attributeRows.map(([key, value], index) => <div className="field-pair" key={index}>
+        <label>Atributo<input className="op-input" name={`attribute-name-${index}`} maxLength={40} defaultValue={key} placeholder={["Color", "Talla", "Capacidad"][index]} /></label>
+        <label>Valor<input className="op-input" name={`attribute-value-${index}`} maxLength={80} defaultValue={value} placeholder={["Negro", "M", "128 GB"][index]} /></label>
+      </div>)}
+      <div className="field-pair"><label>Precio de venta (Q)<input className="op-input" name="price" inputMode="decimal" maxLength={11}
+        defaultValue={variant?.priceCents === null || variant?.priceCents === undefined ? "" : (variant.priceCents / 100).toFixed(2)} /></label>
+        <label>Costo referencial (Q)<input className="op-input" name="cost" inputMode="decimal" maxLength={11}
+          defaultValue={variant?.unitCostCents === null || variant?.unitCostCents === undefined ? "" : (variant.unitCostCents / 100).toFixed(2)} /></label></div>
+      <label className="fuel-check"><input type="checkbox" name="active" defaultChecked={variant?.active ?? true} /> Variante activa</label>
+    </>} />;
 }
 
 function ImportCatalog({ base, branchId, onSaved }: { base: string; branchId: string; onSaved: (count: number) => void }) {

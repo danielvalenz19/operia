@@ -1,0 +1,41 @@
+.skeleton { min-width: 0; width: 100%; container-type: inline-size; }
+.skeleton > div { position: relative; overflow: hidden; border-radius: 10px; }
+.skeleton i { display: block; height: 12px; background: #ede5df; border-radius: 5px; }
+.skeleton i + i { margin-top: 9px; }
+.sk-launch { width: min(94%, 1080px); margin: 7vh auto; }
+.sk-launch img { height: auto; margin: 0 auto 40px; }
+.sk-line { max-width: 12rem; margin-block: 8px; }
+.sk-line i { height: 1em; }
+.sk-row, .sk-heading { display: grid; grid-template-columns: 1fr 22%; gap: 8%; align-items: center; }
+.sk-row { padding-block: 16px; border-top: 1px solid #eee6e0; }
+.sk-row > div i:first-child { width: 66%; }
+.sk-row:nth-child(even) > div i:first-child { width: 84%; }
+.sk-row > div i + i { width: 35%; height: 9px; }
+.sk-list { margin-top: 12px; }
+.sk-grid .sk-row { grid-template-columns: 1.6fr 1fr 1fr .4fr 1.1fr; gap: 7%; padding-inline: 18px; }
+.sk-row > i:last-child { height: 22px; border-radius: 6px; }
+.sk-row > i + i, .sk-heading > i + i { margin: 0; }
+.sk-heading { margin-bottom: 24px; }
+.sk-heading i:first-child { width: 50%; max-width: 320px; height: 30px; }
+.sk-heading i:last-child { height: 44px; }
+.sk-pane, .sk-columns > div { border-radius: 12px; background: white; border: 1px solid var(--cuadrevo-border); }
+.sk-pane > i { height: 42px; margin: 20px; }
+.sk-columns { display: grid; grid-template-columns: minmax(0,1.15fr) minmax(0,1fr); align-items: start; gap: 18px; }
+.sk-columns > div { padding: 24px; }
+.sk-columns > div > i:first-child { width: 43%; height: 20px; }
+.sk-columns > div > i:nth-child(2) { width: 54%; height: 36px; margin-bottom: 24px; }
+.sk-columns > div:nth-child(3) { grid-column: 1 / -1; }
+.sk-columns .sk-grid { margin-top: 18px; }
+@container (max-width: 740px) {
+  .sk-columns { grid-template-columns: 1fr; }
+  .sk-grid .sk-row { grid-template-columns: 1fr 26%; }
+  .sk-grid .sk-row > i:not(:last-child) { display: none; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .skeleton > div::after {
+    content: ""; position: absolute; inset: 0; transform: translateX(-100%); pointer-events: none;
+    background: linear-gradient(105deg, transparent 26%, rgb(255 255 255 / .75) 48%, transparent 70%);
+    animation: sk-light 1.55s ease-in-out .14s infinite;
+  }
+  @keyframes sk-light { to { transform: translateX(100%); } }
+}

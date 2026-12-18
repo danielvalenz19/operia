@@ -1,13 +1,13 @@
 # Skills de diseño
 
-| Skill | Aporte a Operia |
+| Skill | Aporte a Cuadrevo |
 |---|---|
 | Interface Design | Diseña flujos operativos y conserva las decisiones en DESIGN.md. |
 | UI/UX Pro Max | Resuelve dudas concretas de interacción, accesibilidad y patrones. |
 | shadcn | Aplica convenciones de componentes y sus variantes semánticas. |
 | Web Design Guidelines | Revisa la interfaz implementada y devuelve hallazgos de accesibilidad y comportamiento. |
 | Impeccable | Revisa densidad, jerarquía y consistencia de una pantalla funcional. |
-| Taste Skill | Diseña y verifica la futura landing con la marca Sello. |
+| Taste Skill | Diseña y verifica el sitio comercial de Cuadrevo. |
 | Frontend Design de Anthropic | Explora conceptos para la landing o una demo comercial. |
 | Uizze UI | Explora referencias ante una decisión de diseño concreta. |
 | Design MD de Google Stitch | Documenta pantallas cuando haya un proyecto en Stitch. |

@@ -1,5 +1,7 @@
 "use client";
 
+import { AccessBrand } from "../../components/ui/brand";
+
 import { useEffect, useState, type FormEvent } from "react";
 import { message, request } from "../../lib/api";
 import { Button } from "../../components/ui/button";
@@ -37,7 +39,7 @@ export default function PasswordRecovery() {
     } finally { setBusy(false); }
   }
 
-  return <main className="access"><div className="access-brand"><img src="/brand/logos/operia-invertido.svg" alt="Operia" width="132" height="37" /></div>
+  return <main className="access"><AccessBrand />
     <section className="access-panel"><h1>{token ? "Elegí otra contraseña" : "Recuperar contraseña"}</h1>
       <p className="muted">{token ? "Usá por lo menos 10 caracteres." : "Te enviaremos un enlace si tu correo está registrado."}</p>
       {notice ? <p role="status">{notice}</p> : modeReady && <form className="stack-form" onSubmit={submit}>

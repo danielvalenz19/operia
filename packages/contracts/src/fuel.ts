@@ -17,6 +17,7 @@ export const fuelCustomerInput = z.object({
   name: z.string().trim().min(2).max(100),
   creditCents: z.number().int().min(1).max(1000000000),
   termsDays: z.number().int().min(0).max(365),
+  customerId: z.uuid().optional(),
 });
 const reference = (length: number) => z.string().trim().max(length).nullish().transform((value) => value || null);
 export const fuelPaymentMethods = ["CASH", "CARD", "TRANSFER"] as const;
@@ -33,6 +34,7 @@ export const fuelReceiptInput = z.object({
   milliGallons: fuelVolume,
   totalCostCents: z.number().int().min(0).max(1000000000).nullable(),
   supplier: z.string().trim().min(2).max(100),
+  supplierId: z.uuid().optional(),
   reference: reference(80),
 });
 export const fuelDispatchInput = z.object({

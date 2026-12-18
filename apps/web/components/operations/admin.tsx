@@ -2,13 +2,16 @@
 
 import { useState, type FormEvent } from "react";
 import { planOptions as plans, reportRows, type IntegrationOverview, type Invitation, type Profile, type Report, type SupportRequest, type Workspace } from "@operia/contracts";
-import { supportStatusLabels } from "@operia/contracts";
+import { capabilityCatalog, industries, industryLabels, supportStatusLabels, type Branch, type TeamMember, type WorkspaceAccess } from "@operia/contracts";
 import { message, request } from "../../lib/api";
+import { Summary } from "./summary";
+import { Wallet } from "lucide-react";
+import { BillingPayments } from "./fiscal";
 import { ActionForm } from "../ui/action-form";
 import { Button } from "../ui/button";
 import { BranchSelect, Header, LoadState, localDateTime, money, operationsBase, useBranches, useRequest } from "./shared";
 
-const sectors = [{ id: "PHARMACY", title: "Farmacia" }, { id: "FUEL", title: "Gasolinera" }, { id: "RETAIL", title: "Comercio" }] as const;
+const sectors = industries.map((id) => ({ id, title: industryLabels[id] }));
 const priorityLabel = { NORMAL: "Normal", HIGH: "Alta", CRITICAL: "Crítica" };
 
 function Verification({ viewer, callback }: { viewer: { email: string; emailVerified: boolean }; callback: string }) {
@@ -34,7 +37,7 @@ export function InviteNotice({ token, viewer, accepted }: {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   return <section className="surface ops-panel ops-section" aria-labelledby="invite-heading">
-    <h2 id="invite-heading">Invitación a Operia</h2>
+    <h2 id="invite-heading">Invitación a Cuadrevo</h2>
     <p className="muted">Aceptá con el correo que recibió la invitación.</p>
     {viewer.emailVerified ? <Button disabled={busy} onClick={async () => {
       setBusy(true); setError("");
@@ -45,12 +48,13 @@ export function InviteNotice({ token, viewer, accepted }: {
   </section>;
 }
 
-export function SettingsScreen({ space, viewer }: { space: Workspace; viewer: { email: string; emailVerified: boolean } }) {
+export function SettingsScreen({ space, viewer, access, refreshAccess }: { space: Workspace; viewer: { email: string; emailVerified: boolean }; access: WorkspaceAccess; refreshAccess: () => void }) {
   const base = operationsBase(space);
   const result = useRequest<{ profile: Profile; invitations: Invitation[]; branchCount: number }>(`${base}/settings`);
   const [feedback, setFeedback] = useState("");
   const profile = result.data?.profile;
-  const saved = (value: string) => { setFeedback(value); result.refresh(); };
+  const team = useRequest<{ members: TeamMember[]; branches: Branch[] }>(`${base}/team/access`);
+  const saved = (value: string) => { setFeedback(value); result.refresh(); team.refresh(); refreshAccess(); };
   return <>
     <Header title="Configuración" text="Gestioná la empresa, el equipo y los datos para preparar la facturación." />
     <p className="notice" role="status">{feedback}</p>
@@ -67,7 +71,7 @@ export function SettingsScreen({ space, viewer }: { space: Workspace; viewer: { 
         <section className="surface ops-panel ops-section" aria-labelledby="company-profile"><h2 id="company-profile">Perfil de la empresa</h2>
           <div className="ops-grid ops-section">
             <div><strong>Razón social</strong><p className="muted">{profile.legalName ?? "Pendiente"}</p></div>
-            <div><strong>Sector</strong><p className="muted">{sectors.find((item) => item.id === profile.sector)?.title}</p></div>
+            <div><strong>Sector</strong><p className="muted">{sectors.find((item) => item.id === (profile.sector === "RETAIL" ? "GENERAL_RETAIL" : profile.sector))?.title}</p></div>
           </div>
           <ProfileEditor key={JSON.stringify(profile)} base={base} profile={profile} onSaved={() => saved("Perfil actualizado.")} />
         </section>
@@ -83,6 +87,21 @@ export function SettingsScreen({ space, viewer }: { space: Workspace; viewer: { 
             <p className="muted">Prueba local. Cobro y renovación pendientes de conexión a la pasarela.</p>
           </section>
         </div>
+        <section className="surface ops-panel ops-section" aria-labelledby="capabilities-heading">
+          <h2 id="capabilities-heading">Capacidades de la empresa</h2>
+          <ul className="ops-records">{access.capabilities.filter((item) => item.available && item.configurable).map((item) => {
+            const definition = capabilityCatalog[item.key];
+            return <li className="ops-record" key={item.key}>
+              <div className="ops-record-main"><strong>{definition.title}</strong><small>{definition.description}</small>
+                <small>{!item.included ? "Requiere otro plan" : !item.enabled ? "Desactivada" : item.configured ? "Operativa" : "Activa, configuración pendiente"}</small>
+              </div>
+              {item.included && <ActionForm label={`${item.enabled ? "Desactivar" : "Habilitar"} ${definition.title}`} secondary
+                onSaved={() => saved("Capacidad actualizada.")}
+                onSave={(_form, id) => request(`${base}/capabilities`, { id, capability: item.key, enabled: !item.enabled })}
+                form={<p>{item.enabled ? "El equipo perderá el acceso a esta sección. Los registros se conservan." : definition.description}</p>} />}
+            </li>;
+          })}</ul>
+        </section>
         <section className="surface ops-panel ops-section" aria-labelledby="team-heading">
           <div className="fuel-panel-heading"><div><h2 id="team-heading">Equipo</h2><p className="muted">Invitá a otra persona para gestionar inventario y compras u operar caja.</p></div>
             <div className="ops-actions"><ActionForm label="Invitar a inventario" secondary onSaved={() => saved("Invitación creada. Revisá la entrega en el buzón local.")}
@@ -93,6 +112,22 @@ export function SettingsScreen({ space, viewer }: { space: Workspace; viewer: { 
                 form={<label>Correo de la persona invitada<input name="email" className="op-input" type="email" required spellCheck={false} /></label>} />
             </div>
           </div>
+          {team.error && <p role="alert" className="form-error">{team.error}</p>}
+          {!!team.data?.members.some((member) => member.role !== "OWNER") && <ul className="ops-records">
+            {team.data.members.filter((member) => member.role !== "OWNER").map((member) => <li className="ops-record" key={member.userId}>
+              <div className="ops-record-main"><strong>{member.name}</strong><small>{member.branchRestricted ? team.data?.branches.filter((item) => member.branches.includes(item.id)).map((item) => item.name).join(", ") : "Todas las sucursales"}</small></div>
+              <ActionForm label={`Sucursales de ${member.name}`} secondary onSaved={() => saved("Acceso a sucursales actualizado.")}
+                onSave={(form, id) => request(`${base}/team/access`, { id, userId: member.userId, branchIds: form.get("scope") === "all" ? null : form.getAll("branchId") })}
+                form={<>
+                  <label>Alcance<select className="op-input" name="scope" defaultValue={member.branchRestricted ? "selected" : "all"}>
+                    <option value="all">Todas las sucursales</option><option value="selected">Solo las marcadas</option>
+                  </select></label>
+                  {team.data?.branches.map((branch) => <label className="fuel-check" key={branch.id}>
+                    <input type="checkbox" name="branchId" value={branch.id} defaultChecked={member.branches.includes(branch.id)} />{branch.name}
+                  </label>)}
+                </>} />
+            </li>)}
+          </ul>}
           {result.data?.invitations.length ? <ul className="ops-records">{result.data.invitations.map((item) =>
             <li className="ops-record" key={item.id}><div className="ops-record-main"><strong>{item.email}</strong><small>{item.role === "CASHIER" ? "Caja" : "Inventario"} · Vence {localDateTime(item.expiresAt)}</small></div>
               <span>{item.acceptedAt ? "Aceptada" : new Date(item.expiresAt) < new Date() ? "Vencida" : "Pendiente"}</span></li>)}</ul> :
@@ -109,7 +144,7 @@ function ProfileEditor({ base, profile, onSaved }: { base: string; profile: Prof
     form={<>
       <label>Razón social<input className="op-input" name="legalName" maxLength={140} defaultValue={profile.legalName ?? ""} /></label>
       <label>NIT<input className="op-input" name="taxId" maxLength={24} defaultValue={profile.taxId ?? ""} /></label>
-      <label>Sector<select className="op-input" name="sector" defaultValue={profile.sector}>{sectors.map((item) => <option key={item.id} value={item.id}>{item.title}</option>)}</select></label>
+      <label>Sector<select className="op-input" name="sector" defaultValue={profile.sector === "RETAIL" ? "GENERAL_RETAIL" : profile.sector}>{sectors.map((item) => <option key={item.id} value={item.id}>{item.title}</option>)}</select></label>
       <label>Certificador de interés<select className="op-input" name="certifier" defaultValue={profile.certifier ?? ""}><option value="">Por seleccionar</option>
         <option value="INFILE">INFILE</option><option value="DIGIFACT">Digifact</option></select></label>
       <label>Plan solicitado<select className="op-input" name="requestedPlan" defaultValue={profile.requestedPlan}>
@@ -119,7 +154,7 @@ function ProfileEditor({ base, profile, onSaved }: { base: string; profile: Prof
 }
 
 export function ReportsScreen({ space, dashboard, openStock, openCash, openSettings }: {
-  space: Workspace; dashboard?: boolean; openStock: () => void; openCash: () => void; openSettings: () => void;
+  space: Workspace; dashboard?: boolean; openStock?: (branch: string) => void; openCash?: (branch: string) => void; openSettings: () => void;
 }) {
   const base = operationsBase(space);
   const branches = useBranches(space);
@@ -145,13 +180,16 @@ export function ReportsScreen({ space, dashboard, openStock, openCash, openSetti
         { value: label, fontWeight: "bold" as const },
         { value },
       ]);
-      await writeSpreadsheet(rows, { columns: [{ width: 40 }, { width: 30 }] }).toFile("reporte-operia.xlsx");
+      await writeSpreadsheet(rows, { columns: [{ width: 40 }, { width: 30 }] }).toFile("reporte-cuadrevo.xlsx");
     } catch (failure) { setExportError(message(failure)); } finally { setExporting(false); }
   }
 
   return <div className={dashboard ? undefined : "ops-report-page"}>
-    <Header title={dashboard ? "Inicio" : "Reportes"} text={dashboard ? "Ventas del día y alertas de inventario de la sucursal." : "Ventas, medios de pago, compras e inventario por sucursal."}
-      actions={<BranchSelect branches={branches.branches} branchId={branches.branchId} onChange={branches.setBranchId} />} />
+    <Header title={dashboard ? "Inicio" : "Reportes"} text={dashboard ? "Ventas del día en punto de venta y existencias de la sucursal." : "Ventas, abonos, gastos, costos registrados e inventario por sucursal."}
+      actions={<>
+        <BranchSelect branches={branches.branches} branchId={branches.branchId} onChange={branches.setBranchId} />
+        {dashboard && openCash && <Button disabled={!branches.branchId} onClick={() => openCash(branches.branchId)}><Wallet size={17} aria-hidden />Ir a Caja</Button>}
+      </>} />
     {!dashboard && <form className="surface ops-panel ops-filters" onSubmit={applyDates}>
       <label className="ops-field">Desde<input className="op-input" name="from" type="date" defaultValue={result.data?.from} required /></label>
       <label className="ops-field">Hasta<input className="op-input" name="to" type="date" defaultValue={result.data?.to} required /></label>
@@ -163,32 +201,14 @@ export function ReportsScreen({ space, dashboard, openStock, openCash, openSetti
       </>}
     </form>}
     {exportError && <p role="alert" className="form-error">{exportError}</p>}
-    <LoadState active={!!result.data} error={branches.error ?? result.error} retry={result.refresh}>
+    <LoadState skeleton="overview" active={!!result.data} error={branches.error ?? result.error} retry={result.refresh}>
       {result.data && <>
-        {!dashboard && <p className="ops-print-meta">Sucursal {result.data.branchName} · {result.data.from} a {result.data.to}</p>}
-        <div className="ops-grid ops-metrics">
-          <Metric label="Ventas netas" value={money(result.data.netCents)} note={`${result.data.sales} ventas en el período`} />
-          <Metric label="Efectivo cobrado en ventas" value={money(result.data.cashSalesCents)} note={`Pagos electrónicos ${money(result.data.electronicCents)}`} />
-          <Metric label="Recepciones registradas" value={money(result.data.purchaseCents)} note={`Devoluciones de venta ${money(result.data.returnedCents)}`} />
-        </div>
-        <section className="surface ops-panel ops-section"><h2>Inventario al consultar</h2>
-          <dl className="lot-facts"><div><dt>Unidades vendibles</dt><dd>{result.data.stockUnits}</dd></div>
-            <div><dt>Productos bajo mínimo</dt><dd>{result.data.stockLow}</dd></div>
-            <div><dt>Lotes por vencer en 30 días</dt><dd>{result.data.expiringLots}</dd></div>
-            <div><dt>Lotes vencidos</dt><dd>{result.data.expiredLots}</dd></div></dl>
-          <Button variant="secondary" onClick={openStock}>Ver existencias</Button>
-        </section>
-        {dashboard && <section className="surface ops-panel ops-section"><h2>Preparar la operación</h2>
-          <p className="muted ops-section">Completá el perfil fiscal y abrí caja para registrar ventas internas.</p>
-          <div className="ops-actions"><Button onClick={openCash}>Ir a Caja</Button><Button variant="secondary" onClick={openSettings}>Revisar configuración</Button></div>
-        </section>}
+        {!dashboard && <p className="ops-print-meta">Cuadrevo · Sucursal {result.data.branchName} · {result.data.from} a {result.data.to}</p>}
+        <Summary data={result.data} openStock={openStock && (() => openStock(branches.branchId))} />
+        {dashboard && <div className="summary-settings"><button type="button" className="table-link" onClick={openSettings}>Revisar configuración</button></div>}
       </>}
     </LoadState>
   </div>;
-}
-
-function Metric({ label, value, note }: { label: string; value: string; note: string }) {
-  return <section className="surface ops-panel ops-metric"><span>{label}</span><strong>{value}</strong><small>{note}</small></section>;
 }
 
 export function SupportScreen({ space }: { space: Workspace }) {
@@ -245,7 +265,7 @@ function LiveBillingPanel({ base }: { base: string }) {
     <div className="ops-actions ops-section">
       {!current && live.data?.enabled && <Button onClick={start} disabled={busy}>Preparar checkout real</Button>}
       {live.data?.enabled && current?.checkoutUrl && <a className="op-btn op-btn-primary" href={current.checkoutUrl} target="_blank" rel="noreferrer">Continuar en Recurrente</a>}
-      {current && <Button variant="secondary" onClick={live.refresh}>Consultar estado en Operia</Button>}
+      {current && <Button variant="secondary" onClick={live.refresh}>Consultar estado en Cuadrevo</Button>}
     </div>
   </section>;
 }
@@ -314,5 +334,6 @@ export function IntegrationsScreen({ space }: { space: Workspace }) {
       </section>
     </>}
     </LoadState>
+    <BillingPayments base={operationsBase(space)} />
   </>;
 }

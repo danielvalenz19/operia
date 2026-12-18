@@ -1,5 +1,7 @@
 "use client";
 
+import { Skeleton } from "../../components/ui/skeleton";
+
 import { useState, type FormEvent } from "react";
 import { supportStatusLabels, type SupportStatus } from "@operia/contracts";
 import { ActionForm } from "../../components/ui/action-form";
@@ -43,13 +45,13 @@ export default function PlatformSupportPage() {
 
   const secret = setup ? new URL(setup.totpURI).searchParams.get("secret") : null;
   return <main className="content">
-    <header className="page-title"><div><h1>Soporte de Operia</h1><p className="muted">Consultá el estado de las solicitudes por empresa.</p></div><a href="/">Volver a Operia</a></header>
+    <header className="page-title"><div><h1>Soporte de Cuadrevo</h1><p className="muted">Consultá el estado de las solicitudes por empresa.</p></div><a href="/">Volver a Cuadrevo</a></header>
     <section className="surface ops-panel">
       {access.error && <p role="alert" className="form-error">{access.error}</p>}
-      {!access.data && !access.error && <p role="status">Comprobando acceso…</p>}
+      {!access.data && !access.error && <Skeleton kind="list" label="Comprobando acceso…" />}
       {access.data && records === undefined && <form className="stack-form" onSubmit={submit}>
         {setup && <div className="ops-state">
-          <p>Agregá Operia a tu app de autenticación como cuenta basada en tiempo.</p>
+          <p>Agregá Cuadrevo a tu app de autenticación como cuenta basada en tiempo.</p>
           <label>Clave de configuración<input className="op-input" value={secret ?? ""} readOnly /></label>
         </div>}
         {backup && <details open><summary>Códigos de recuperación · Guardalos en un lugar seguro</summary>

@@ -1,0 +1,44 @@
+{
+  "expo": {
+    "name": "Cuadrevo",
+    "slug": "operia",
+    "version": "0.1.0",
+    "scheme": "operia",
+    "orientation": "default",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "bundleIdentifier": "com.operia.mobile",
+      "supportsTablet": true
+    },
+    "android": {
+      "package": "com.operia.mobile",
+      "adaptiveIcon": {
+        "backgroundColor": "#B63D0D",
+        "foregroundImage": "./assets/icon-foreground.png"
+      }
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Usá la cámara para buscar códigos de productos.",
+          "recordAudioAndroid": false,
+          "microphonePermission": false
+        }
+      ],
+      "expo-secure-store",
+      "expo-web-browser"
+    ],
+    "platforms": [
+      "android",
+      "ios"
+    ],
+    "icon": "./assets/icon.png",
+    "splash": {
+      "image": "./assets/logo.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#FFF7F0"
+    }
+  }
+}

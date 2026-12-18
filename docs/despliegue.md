@@ -8,6 +8,8 @@ Configura valores nuevos para `POSTGRES_PASSWORD`, `OPERIA_APP_PASSWORD` y `BETT
 
 El repositorio incluye CI y una prueba de recuperación local. Antes de una migración de producción, programa copias cifradas con almacenamiento externo y verifica una restauración en un entorno aislado. La primera salida pública necesita una estación o farmacia piloto, NIT, régimen fiscal, dominio, SMTP y responsables operativos.
 
+El primer ensayo cerrado de Operia usa el [perfil de piloto web](deployment/environments.md#perfil-del-primer-piloto-web) con correo verificado, lista de participantes y comprobantes internos. El alcance fiscal y el uso de datos reales requieren aceptación del negocio antes de comenzar. [Lista de salida](pilots/release-checklist.md)
+
 ## Pruebas con servicios externos
 
 Los valores siguientes se leen del entorno del servidor. Las credenciales quedan fuera del repositorio.
@@ -32,3 +34,13 @@ Los tests simulan la API del proveedor. La validación comercial requiere cuenta
 ## Consola de soporte con MFA
 
 El operador se registra, verifica su correo y su identificador de cuenta se agrega a `OPERIA_SUPPORT_USER_IDS` en el servidor. En `/soporte-operia` enrola su autenticador y guarda los códigos de recuperación. Cada consulta y cambio de estado exige código TOTP. La consola registra auditoría y muestra empresa, referencia, prioridad y estado de las solicitudes. El detalle privado sigue accesible desde la empresa. La web también permite iniciar sesión con autenticador o código de recuperación.
+
+## Credenciales de FEL y WhatsApp
+
+Definí `OPERIA_PROVIDER_MASTER_KEY` en el entorno privado del API con 32 bytes aleatorios en Base64. Para Digifact, cargá un establecimiento y credenciales de sandbox desde Facturación FEL y verificá la conexión. Para Meta, definí `OPERIA_META_APP_SECRET`, `OPERIA_META_VERIFY_TOKEN` y `OPERIA_META_GRAPH_VERSION`. Configurá el webhook de WhatsApp con la URL HTTPS pública, suscribí `messages` y vinculá un número autorizado en la interfaz.
+
+La guía de Meta documenta el recorrido y la auditoría fiscal describe la cobertura simulada y la validación externa pendiente. [Meta](integrations/meta-whatsapp.md) · [Digifact](integrations/digifact.md) · [Gestión de credenciales](security/provider-credentials.md)
+
+## Staging, sondas y QA
+
+Asigná al staging un proyecto Compose, puerto de web, base, URL canónica y secretos propios. `OPERIA_WEB_PORT` selecciona el puerto de loopback. `OPERIA_API_IMAGE` y `OPERIA_WEB_IMAGE` seleccionan los tags. El endpoint `/api/v1/health` comprueba PostgreSQL y `/api/v1/health/live` comprueba el proceso. [Entornos](deployment/environments.md) · [Verificación de salida](pilots/release-checklist.md)

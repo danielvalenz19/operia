@@ -21,6 +21,7 @@ jobs:
           corepack enable
           corepack prepare pnpm@11.25.0 --activate
       - run: pnpm install --frozen-lockfile
+      - run: pnpm audit --prod --audit-level high
       - run: pnpm run local:init
       - run: pnpm db:up
       - run: pnpm db:migrate
@@ -28,5 +29,10 @@ jobs:
       - run: pnpm check
       - run: pnpm test
       - run: pnpm build
+      - run: sh scripts/check-local-restore.sh
+      - name: Exportar JavaScript de Android e iOS
+        env:
+          EXPO_PUBLIC_OPERIA_URL: https://qa.operia.invalid
+        run: pnpm --filter @operia/mobile exec expo export --platform android --platform ios --output-dir dist
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm test:e2e

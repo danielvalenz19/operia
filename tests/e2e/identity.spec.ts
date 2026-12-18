@@ -43,14 +43,14 @@ test("verifica correo, acepta una invitación y recupera el acceso en Mailpit", 
   await form.getByLabel("Correo de la persona invitada").fill(invited);
   await form.getByRole("button", { name: "Guardar" }).click();
 
-  const inviteLink = await linkFromInbox(request, invited, "Invitación al equipo de Operia");
+  const inviteLink = await linkFromInbox(request, invited, "Invitación al equipo de Cuadrevo");
   const workerContext = await browser.newContext();
   const worker = await workerContext.newPage();
   try {
     await worker.goto(inviteLink);
     await register(worker, "Inventario demo", invited);
-    await expect(worker.getByRole("heading", { name: "Invitación a Operia" })).toBeVisible();
-    const verify = await linkFromInbox(request, invited, "Verificá tu correo en Operia");
+    await expect(worker.getByRole("heading", { name: "Invitación a Cuadrevo" })).toBeVisible();
+    const verify = await linkFromInbox(request, invited, "Verificá tu correo en Cuadrevo");
     await worker.goto(verify);
     await worker.getByRole("button", { name: "Aceptar invitación" }).click();
     await expect(worker.getByRole("heading", { name: "Lotes y vencimientos" })).toBeVisible();
@@ -62,7 +62,7 @@ test("verifica correo, acepta una invitación y recupera el acceso en Mailpit", 
     await worker.getByRole("link", { name: "Olvidé mi contraseña" }).click();
     await worker.getByLabel("Correo electrónico").fill(invited);
     await worker.getByRole("button", { name: "Enviar enlace" }).click();
-    const reset = await linkFromInbox(request, invited, "Restablecé tu contraseña de Operia");
+    const reset = await linkFromInbox(request, invited, "Restablecé tu contraseña de Cuadrevo");
     await worker.goto(reset);
     await worker.getByLabel("Nueva contraseña").fill(next);
     await worker.getByLabel("Confirmar contraseña").fill(next);
@@ -95,10 +95,10 @@ test("verifica correo, acepta una invitación y recupera el acceso en Mailpit", 
     const cashierContext = await browser.newContext();
     try {
       const cashier = await cashierContext.newPage();
-      await cashier.goto(await linkFromInbox(request, cashierEmail, "Invitación al equipo de Operia"));
+      await cashier.goto(await linkFromInbox(request, cashierEmail, "Invitación al equipo de Cuadrevo"));
       await register(cashier, "Cajera demo", cashierEmail);
-      await expect(cashier.getByRole("heading", { name: "Invitación a Operia" })).toBeVisible();
-      await cashier.goto(await linkFromInbox(request, cashierEmail, "Verificá tu correo en Operia"));
+      await expect(cashier.getByRole("heading", { name: "Invitación a Cuadrevo" })).toBeVisible();
+      await cashier.goto(await linkFromInbox(request, cashierEmail, "Verificá tu correo en Cuadrevo"));
       await cashier.getByRole("button", { name: "Aceptar invitación" }).click();
       await expect(cashier.getByRole("heading", { name: "Punto de venta" })).toBeVisible();
       await expect(cashier.getByRole("button", { name: "Compras", exact: true })).toHaveCount(0);

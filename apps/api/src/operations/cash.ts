@@ -7,6 +7,16 @@ import { onceOperation, requireBranch, scoped, validate } from "./context";
 
 export const cash = Router({ mergeParams: true });
 
+async function requireFuelCash(tx: Transaction, organizationId: string, kind: RegisterKind, role: string) {
+  if (kind !== "FUEL") return;
+  if (role !== "OWNER") throw new ApiError(403, "La caja de estación requiere administración.");
+  const override = await tx.organizationCapability.findUnique({
+    where: { organizationId_capability: { organizationId, capability: "FUEL_MANAGEMENT" } },
+  });
+  if (override?.enabled === false) throw new ApiError(403, "Esta capacidad no está habilitada para tu empresa.");
+  if (!await tx.fuelSettings.findUnique({ where: { organizationId } })) throw new ApiError(409, "Activá Gasolineras primero.");
+}
+
 export async function cashExpected(tx: Transaction, organizationId: string, shiftId: string, initial: number) {
   const result = await tx.cashMovement.aggregate({ where: { organizationId, shiftId }, _sum: { amountCents: true } });
   return initial + (result._sum.amountCents ?? 0);
@@ -21,7 +31,7 @@ export async function openShift(tx: Transaction, organizationId: string, id: str
 cash.get<"/cash", { slug: string }>("/cash", async (req, res) => {
   const { branch: branchId, register, kind } = validate(cashFilter, req.query, "Elegí una sucursal y una caja válidas.");
   const data = await scoped(res, req.params.slug, async (tx, organizationId, _actor, role) => {
-    if (kind === "FUEL" && role !== "OWNER") throw new ApiError(403, "La caja de estación requiere administración.");
+    await requireFuelCash(tx, organizationId, kind, role);
     await requireBranch(tx, organizationId, branchId);
     const registers = await tx.cashRegister.findMany({
       where: { organizationId, branchId, kind }, orderBy: [{ isDefault: "desc" }, { name: "asc" }],
@@ -47,12 +57,10 @@ cash.get<"/cash", { slug: string }>("/cash", async (req, res) => {
 cash.post<"/cash/registers", { slug: string }>("/cash/registers", async (req, res) => {
   const input = validate(cashRegisterInput, req.body, "Revisá el nombre y la sucursal de la caja.");
   try {
-    const data = await scoped(res, req.params.slug, (tx, organizationId) =>
+    const data = await scoped(res, req.params.slug, (tx, organizationId, _actor, role) =>
       onceOperation(tx, organizationId, "cash-register", input, async () => {
         await requireBranch(tx, organizationId, input.branchId);
-        if (input.kind === "FUEL" && !await tx.fuelSettings.findUnique({ where: { organizationId } })) {
-          throw new ApiError(409, "Activá Gasolineras primero.");
-        }
+        await requireFuelCash(tx, organizationId, input.kind, role);
         return tx.cashRegister.create({ data: { ...input, organizationId }, select: { id: true } });
       }), { owner: true, write: true });
     res.json(data);
@@ -69,7 +77,7 @@ cash.post<"/cash/open", { slug: string }>("/cash/open", async (req, res) => {
     const registerId = data.registerId ?? data.branchId;
     const register = await tx.cashRegister.findUnique({ where: { organizationId_branchId_id: { organizationId, branchId: data.branchId, id: registerId } } });
     if (!register) throw new ApiError(404, "Caja no encontrada.");
-    if (register.kind === "FUEL" && role !== "OWNER") throw new ApiError(403, "La caja de estación requiere administración.");
+    await requireFuelCash(tx, organizationId, register.kind, role);
     if (await tx.cashShift.findFirst({ where: { organizationId, branchId: data.branchId, registerId, closedAt: null } })) {
       throw new ApiError(409, "Esta caja ya tiene un turno abierto.");
     }
@@ -83,7 +91,7 @@ cash.post<"/cash/movements", { slug: string }>("/cash/movements", async (req, re
   const data = validate(cashEntryInput, req.body, "Revisá el monto y el motivo del movimiento.");
   const result = await scoped(res, req.params.slug, (tx, organizationId, actorId, role) => onceOperation(tx, organizationId, "cash-movement", data, async () => {
     const shift = await openShift(tx, organizationId, data.shiftId);
-    if (shift.register.kind === "FUEL" && role !== "OWNER") throw new ApiError(403, "La caja de estación requiere administración.");
+    await requireFuelCash(tx, organizationId, shift.register.kind, role);
     const amountCents = data.kind === "OUT" ? -data.amountCents : data.amountCents;
     if (amountCents < 0 && await cashExpected(tx, organizationId, shift.id, shift.openingCents) < -amountCents) {
       throw new ApiError(409, "El egreso supera el efectivo disponible.");
@@ -98,7 +106,7 @@ cash.post<"/cash/close", { slug: string }>("/cash/close", async (req, res) => {
   const data = validate(closeShiftInput, req.body, "Revisá el monto del arqueo.");
   const result = await scoped(res, req.params.slug, (tx, organizationId, actorId, role) => onceOperation(tx, organizationId, "cash-close", data, async () => {
     const shift = await openShift(tx, organizationId, data.shiftId);
-    if (shift.register.kind === "FUEL" && role !== "OWNER") throw new ApiError(403, "La caja de estación requiere administración.");
+    await requireFuelCash(tx, organizationId, shift.register.kind, role);
     const expectedCents = await cashExpected(tx, organizationId, shift.id, shift.openingCents);
     if (expectedCents !== data.countedCents && role !== "OWNER") throw new ApiError(403, "Un administrador debe aprobar el cierre con diferencia.");
     if (expectedCents !== data.countedCents && !data.reason) throw new ApiError(400, "Registrá una nota para explicar la diferencia de caja.");

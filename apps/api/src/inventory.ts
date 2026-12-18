@@ -61,7 +61,7 @@ export async function readInventory(tx: Transaction, organizationId: string, fil
       expiresAt: lot.expiresAt?.toISOString().slice(0, 10) ?? null,
       quantity: lot.quantity,
       quarantined: lot.quarantined,
-      product: { sku: lot.product.sku, name: lot.product.name },
+      product: { id: lot.product.id, sku: lot.product.sku, name: lot.product.name, trackSerialized: lot.product.trackSerialized },
       branch: { id: lot.branch.id, name: lot.branch.name },
       status: lot.expiresAt && lot.expiresAt < start ? "expired" : lot.expiresAt && lot.expiresAt <= horizon ? "expiring" : "current",
     })),

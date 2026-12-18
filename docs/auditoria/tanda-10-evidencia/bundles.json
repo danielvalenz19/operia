@@ -1,0 +1,15 @@
+{
+  "tool": "Expo Metro",
+  "targets": {
+    "android": {
+      "artifact": "entry-d29d44a573da50652e4ea198125f1c99.hbc",
+      "bytes": 4236332,
+      "sha256": "f72ee5b1da0fba28ee7db076c8632ff3544c3f7233a54c9a8ac55561bfed7346"
+    },
+    "ios": {
+      "artifact": "entry-3e3784de3ae7fe1b9aa2fdc0ac1c3795.hbc",
+      "bytes": 4134088,
+      "sha256": "6e945c3041d92f6d1a945be8d89b88460179a429f957ac968429979f5f96e2f1"
+    }
+  }
+}

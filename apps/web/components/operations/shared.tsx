@@ -3,6 +3,9 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import type { Branch, Inventory, Workspace } from "@operia/contracts";
 import { message, request } from "../../lib/api";
+import { Skeleton, type SkeletonKind } from "../ui/skeleton";
+import { Store } from "lucide-react";
+import { SelectField } from "../ui/select";
 import { Button } from "../ui/button";
 
 export function operationsBase(space: Workspace) {
@@ -25,9 +28,9 @@ export function useRequest<T>(url: string | null) {
   return { data: current?.data, error: current?.error, refresh: reload };
 }
 
-export function useBranches(space: Workspace) {
+export function useBranches(space: Workspace, initialBranch = "") {
   const lookup = useRequest<Pick<Inventory, "branches">>(`/api/v1/organizations/${encodeURIComponent(space.slug)}/lots`);
-  const [id, setBranchId] = useState("");
+  const [id, setBranchId] = useState(initialBranch);
   const branches = lookup.data?.branches ?? [];
   const branchId = branches.find((item) => item.id === id)?.id
     ?? branches.find((item) => item.name === "Sucursal principal")?.id ?? branches[0]?.id ?? "";
@@ -39,9 +42,11 @@ export function BranchSelect({ branches, branchId, onChange }: {
   branchId: string;
   onChange: (id: string) => void;
 }) {
-  return <div className="ops-field"><label htmlFor="ops-branch">Sucursal</label><select id="ops-branch" className="op-input" value={branchId} onChange={(event) => onChange(event.target.value)}>
-    {branches.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
-  </select></div>;
+  return <div className="ops-field branch-picker">
+    <label htmlFor="ops-branch">Sucursal</label>
+    <SelectField id="ops-branch" label="Sucursal" icon={Store} value={branchId} onChange={onChange}
+      options={branches.map(item => ({ value: item.id, label: item.name }))} />
+  </div>;
 }
 
 export function Header({ title, text, actions }: { title: string; text: string; actions?: ReactNode }) {
@@ -50,9 +55,9 @@ export function Header({ title, text, actions }: { title: string; text: string; 
   </header>;
 }
 
-export function LoadState({ error, active, retry, children }: { error?: string; active: boolean; retry: () => void; children: ReactNode }) {
+export function LoadState({ error, active, retry, children, skeleton }: { skeleton?: SkeletonKind; error?: string; active: boolean; retry: () => void; children: ReactNode }) {
   if (error) return <div className="ops-state"><p role="alert" className="form-error">{error}</p><Button variant="secondary" onClick={retry}>Reintentar</Button></div>;
-  if (!active) return <p className="ops-state muted" role="status">Cargando…</p>;
+  if (!active) return <Skeleton kind={skeleton} />;
   return children;
 }
 

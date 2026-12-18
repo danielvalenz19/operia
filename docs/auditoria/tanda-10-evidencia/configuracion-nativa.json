@@ -1,0 +1,12 @@
+{
+  "android": {
+    "package": "com.operia.mobile",
+    "cameraPermission": true,
+    "recordAudioPermission": false
+  },
+  "ios": {
+    "bundleIdentifier": "com.operia.mobile",
+    "cameraUsageDescription": true
+  },
+  "scheme": "operia"
+}

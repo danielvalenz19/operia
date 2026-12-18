@@ -1,0 +1,41 @@
+limit_req_zone $binary_remote_addr zone=operia_auth:10m rate=3r/s;
+log_format operia_access '$remote_addr [$time_local] "$request_method $uri $server_protocol" $status $body_bytes_sent';
+
+server {
+    listen 80;
+    server_name operia.example.test;
+    return 308 https://operia.example.test$request_uri;
+}
+
+server {
+    listen 443 ssl;
+    server_name operia.example.test;
+    access_log /var/log/nginx/access.log operia_access;
+    ssl_certificate /etc/letsencrypt/live/operia.example.test/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/operia.example.test/privkey.pem;
+    ssl_protocols TLSv1.2 TLSv1.3;
+
+    client_max_body_size 256k;
+    proxy_connect_timeout 5s;
+    proxy_read_timeout 65s;
+
+    add_header X-Content-Type-Options nosniff always;
+    add_header Referrer-Policy no-referrer always;
+    add_header Strict-Transport-Security "max-age=86400" always;
+
+    proxy_http_version 1.1;
+    proxy_set_header Host operia.example.test;
+    proxy_set_header X-Forwarded-Proto https;
+    proxy_set_header X-Forwarded-For $remote_addr;
+    proxy_set_header X-Real-IP $remote_addr;
+
+    location /api/auth/ {
+        limit_req zone=operia_auth burst=12 nodelay;
+        limit_req_status 429;
+        proxy_pass http://127.0.0.1:3000;
+    }
+
+    location / {
+        proxy_pass http://127.0.0.1:3000;
+    }
+}

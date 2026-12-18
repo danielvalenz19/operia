@@ -1,8 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { scaledInput, type CashOverview, type CatalogPage, type CatalogProduct, type ReceiptEmailStatus, type RegisterKind, type Ticket, type Workspace } from "@operia/contracts";
+import { ScanBarcode, ShoppingCart, Plus } from "lucide-react";
+import { scaledInput, type CashOverview, type CatalogPage, type CatalogProduct, type CreditCustomer, type ReceiptEmailStatus, type RegisterKind, type SerializedInventoryPage, type Ticket, type Workspace } from "@operia/contracts";
 import { message, request } from "../../lib/api";
+import { FiscalRecipientFields, prepareFiscalSale } from "./fiscal";
 import { ActionForm } from "../ui/action-form";
 import { SelectField } from "../ui/select";
 import { Button } from "../ui/button";
@@ -11,7 +13,10 @@ import { BranchSelect, Header, LoadState, Pager, localDateTime, money, operation
 type RecordSummary = Pick<Ticket, "id" | "number" | "totalCents" | "createdAt" | "returned">;
 type CartItem = {
   productId: string;
+  variantId?: string;
   presentationId: string | null;
+  serializedItemId?: string;
+  serializedLabel?: string;
   title: string;
   unit: string;
   expectedCents: number;
@@ -19,8 +24,8 @@ type CartItem = {
 };
 const methods = [{ id: "CASH", name: "Efectivo" }, { id: "CARD", name: "Tarjeta" }, { id: "TRANSFER", name: "Transferencia" }] as const;
 
-export function CashScreen({ space, canManage }: { space: Workspace; canManage: boolean }) {
-  const { branches, branchId, setBranchId, error } = useBranches(space);
+export function CashScreen({ space, canManage, initialBranch }: { space: Workspace; initialBranch?: string; canManage: boolean }) {
+  const { branches, branchId, setBranchId, error } = useBranches(space, initialBranch);
   return <>
     <Header title="Caja" text="Abrí el turno, registrá movimientos y conciliá el efectivo al cierre." actions={<BranchSelect branches={branches} branchId={branchId} onChange={setBranchId} />} />
     {error && <p className="form-error" role="alert">{error}</p>}
@@ -50,7 +55,7 @@ export function CashDesk({ base, branchId, kind, canManage, onChanged, activityR
     onChanged?.();
   };
   return <>
-    <div className="ops-filters">
+    <div className="ops-filters register-choice">
       {primary.data && <div className="ops-field">
         <label htmlFor={`register-desk-${kind}`}>Caja</label>
         <SelectField id={`register-desk-${kind}`} label="Caja" value={selected || primary.data.registerId}
@@ -106,7 +111,7 @@ export function CashDesk({ base, branchId, kind, canManage, onChanged, activityR
   </>;
 }
 
-export function CheckoutScreen({ space, goToCash, canManage }: { space: Workspace; goToCash: () => void; canManage: boolean }) {
+export function CheckoutScreen({ space, goToCash, canManage, creditAvailable, fiscalAvailable }: { space: Workspace; goToCash: (branch: string) => void; canManage: boolean; creditAvailable: boolean; fiscalAvailable: boolean }) {
   const branches = useBranches(space);
   return <>
     <Header title="Punto de venta" text="Registrá ventas y consultá su ticket interno." actions={
@@ -114,17 +119,17 @@ export function CheckoutScreen({ space, goToCash, canManage }: { space: Workspac
     } />
     {branches.error && <p role="alert" className="form-error">{branches.error}</p>}
     {branches.branchId && <RegisterPicker key={branches.branchId} base={operationsBase(space)} branchId={branches.branchId}
-      storage={`operia.cart.${space.id}.${branches.branchId}`} goToCash={goToCash} canManage={canManage} />}
+      storage={`operia.cart.${space.id}.${branches.branchId}`} goToCash={() => goToCash(branches.branchId)} canManage={canManage} creditAvailable={creditAvailable} fiscalAvailable={fiscalAvailable} />}
   </>;
 }
 
-function RegisterPicker({ base, branchId, storage, goToCash, canManage }: { base: string; branchId: string; storage: string; goToCash: () => void; canManage: boolean }) {
+function RegisterPicker({ base, branchId, storage, goToCash, canManage, creditAvailable, fiscalAvailable }: { base: string; branchId: string; storage: string; goToCash: () => void; canManage: boolean; creditAvailable: boolean; fiscalAvailable: boolean }) {
   const lookup = useRequest<CashOverview>(`${base}/cash?branch=${branchId}`);
   const [register, setRegister] = useState("");
   const registerId = register || lookup.data?.registerId;
-  return <LoadState active={!!lookup.data} error={lookup.error} retry={lookup.refresh}>
+  return <LoadState skeleton="checkout" active={!!lookup.data} error={lookup.error} retry={lookup.refresh}>
     {lookup.data && registerId && <>
-      <div className="ops-filters">
+      <div className="ops-filters register-choice">
         <div className="ops-field">
           <label htmlFor="sale-register">Caja de venta</label>
           <SelectField id="sale-register" label="Caja de venta" value={registerId} onChange={setRegister}
@@ -132,12 +137,12 @@ function RegisterPicker({ base, branchId, storage, goToCash, canManage }: { base
         </div>
       </div>
       <Register key={registerId} base={base} branchId={branchId} registerId={registerId}
-        storage={registerId === branchId ? storage : `${storage}.${registerId}`} goToCash={goToCash} canManage={canManage} />
+        storage={registerId === branchId ? storage : `${storage}.${registerId}`} goToCash={goToCash} canManage={canManage} creditAvailable={creditAvailable} fiscalAvailable={fiscalAvailable} />
     </>}
   </LoadState>;
 }
 
-function Register({ base, branchId, registerId, storage, goToCash, canManage }: { base: string; branchId: string; registerId: string; storage: string; goToCash: () => void; canManage: boolean }) {
+function Register({ base, branchId, registerId, storage, goToCash, canManage, creditAvailable, fiscalAvailable }: { base: string; branchId: string; registerId: string; storage: string; goToCash: () => void; canManage: boolean; creditAvailable: boolean; fiscalAvailable: boolean }) {
   const cash = useRequest<CashOverview>(`${base}/cash?branch=${branchId}&register=${registerId}`);
   const [search, setSearch] = useState("");
   const [cart, setCart] = useState<CartItem[]>();
@@ -145,6 +150,8 @@ function Register({ base, branchId, registerId, storage, goToCash, canManage }: 
   const [ticket, setTicket] = useState<Ticket>();
   const [notice, setNotice] = useState("");
   const [fiscalNotice, setFiscalNotice] = useState("");
+  const [pickerProductId, setPickerProductId] = useState("");
+  const [pickerSearch, setPickerSearch] = useState("");
   const lookup = useRequest<CatalogPage>(`${base}/catalog?status=active&branch=${branchId}&q=${encodeURIComponent(search)}`);
   const sales = useRequest<{ records: RecordSummary[]; total: number }>(`${base}/sales?branch=${branchId}&page=${page}`);
   const ticketDialog = useRef<HTMLDialogElement>(null);
@@ -168,13 +175,23 @@ function Register({ base, branchId, registerId, storage, goToCash, canManage }: 
     if (ticket && !ticketDialog.current?.open) ticketDialog.current?.showModal();
   }, [ticket]);
 
-  function add(product: CatalogProduct, presentation?: CatalogProduct["presentations"][number]) {
+  function add(product: CatalogProduct, presentation?: CatalogProduct["presentations"][number], serialized?: SerializedInventoryPage["items"][number], variant?: CatalogProduct["variants"][number]) {
     const presentationId = presentation?.id ?? null;
-    const expectedCents = presentation?.priceCents ?? product.priceCents;
+    const selectedVariant = variant ?? (serialized?.variantId ? product.variants.find((item) => item.id === serialized.variantId) : undefined);
+    const expectedCents = serialized?.variantPriceCents ?? selectedVariant?.priceCents ?? presentation?.priceCents ?? product.priceCents;
     setCart((items = []) => {
-      const existing = items.find((item) => item.productId === product.id && item.presentationId === presentationId);
+      if (serialized) {
+        if (items.some((item) => item.serializedItemId === serialized.id)) return items;
+        const identifier = [serialized.serial && `Serie ${serialized.serial}`, serialized.imei && `IMEI ${serialized.imei}`, serialized.imei2 && `IMEI 2 ${serialized.imei2}`].filter(Boolean).join(" · ");
+        return [...items, { productId: product.id, variantId: serialized.variantId ?? undefined, presentationId: null,
+          serializedItemId: serialized.id, serializedLabel: identifier, title: product.name,
+          unit: serialized.variantName || "Unidad serializada", quantity: 1, expectedCents }];
+      }
+      const existing = items.find((item) => item.productId === product.id && item.variantId === selectedVariant?.id && item.presentationId === presentationId);
       if (existing) return items.map((item) => item === existing ? { ...item, expectedCents, quantity: Math.min(item.quantity + 1, 999) } : item);
-      return [...items, { productId: product.id, presentationId, title: product.name, unit: presentation?.name ?? product.baseUnit, quantity: 1, expectedCents }];
+      return [...items, { productId: product.id, variantId: selectedVariant?.id, presentationId,
+        title: selectedVariant ? `${product.name} · ${selectedVariant.name}` : product.name,
+        unit: presentation?.name ?? product.baseUnit, quantity: 1, expectedCents }];
     });
   }
 
@@ -203,43 +220,63 @@ function Register({ base, branchId, registerId, storage, goToCash, canManage }: 
       <Button variant="secondary" onClick={goToCash}>Ir a Caja</Button>
     </section>}
     <div className="ops-register">
-      <section className="surface ops-panel" aria-label="Productos para vender">
+      <section className="surface ops-panel sale-products" aria-label="Productos para vender">
         <form className="ops-filters" onSubmit={(event) => {
           event.preventDefault();
           const code = search.trim().toUpperCase();
-          const product = lookup.data?.products.find((item) => item.sku === code || item.presentations.some((part) => part.barcode === code));
+          const product = lookup.data?.products.find((item) => item.sku === code || item.presentations.some((part) => part.barcode === code)
+            || item.variants.some((variant) => variant.sku === code || variant.barcode === code))
+            ?? (lookup.data?.products.length === 1 ? lookup.data.products[0] : undefined);
           const present = product?.presentations.find((part) => part.barcode === code);
-          if (product && product.available && !product.restricted && (present?.priceCents ?? product.priceCents)) {
-            add(product, present); setSearch("");
+          const variant = product?.variants.find((part) => part.sku === code || part.barcode === code);
+          if (product && product.available && !product.restricted && (variant?.priceCents ?? present?.priceCents ?? product.priceCents)) {
+            if (product.trackSerialized) { setPickerProductId(product.id); setPickerSearch(variant ? "" : code); }
+            else add(product, present, undefined, variant);
+            setSearch("");
           }
         }}>
-          <label className="ops-field">Escanear o buscar<input className="op-input" type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="SKU, código o nombre" /></label>
+          <label className="ops-field">Escanear o buscar<span className="search-field"><ScanBarcode size={18} aria-hidden /><input className="op-input" type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="SKU, código o nombre" /></span></label>
         </form>
         <LoadState active={!!lookup.data} error={lookup.error} retry={lookup.refresh}>
           {lookup.data?.products.length ? <ul className="ops-records">{lookup.data.products.map((item) => <li className="ops-record" key={item.id}>
             <div className="ops-record-main"><strong>{item.name}</strong><small>{item.sku} · {item.available} unidades vendibles</small></div>
             {item.restricted ? <span className="op-badge op-badge-danger">Restringido</span> : <div className="ops-actions">
-              {item.priceCents > 0 && <Button variant="secondary" disabled={!item.available} onClick={() => add(item)} aria-label={`Agregar ${item.name}`}>{item.baseUnit} · {money(item.priceCents)}</Button>}
-              {item.presentations.map((part) => <Button key={part.id} variant="secondary" disabled={item.available < part.baseUnits}
-                onClick={() => add(item, part)} aria-label={`Agregar ${part.name} de ${item.name}`}>{part.name} · {money(part.priceCents)}</Button>)}
-              {!item.priceCents && !item.presentations.length && <span className="muted">Sin precio de venta</span>}
+              {item.trackSerialized ? <Button variant="secondary" disabled={!item.available || (!item.priceCents && !item.variants.some((variant) => variant.active && variant.priceCents))}
+                onClick={() => { setPickerProductId(item.id); setPickerSearch(""); }} aria-label={`Elegir serie o IMEI de ${item.name}`}>
+                  Elegir serie o IMEI · {item.available} disponibles · {money(item.priceCents)}
+                </Button> : item.variants.some((variant) => variant.active) ? item.variants.filter((variant) => variant.active).map((variant) => <Button key={variant.id} variant="secondary"
+                  disabled={!variant.available || !(variant.priceCents ?? item.priceCents)}
+                  onClick={() => add(item, undefined, undefined, variant)} aria-label={`Agregar ${variant.name} de ${item.name}`}>
+                  {variant.name} · {variant.available} · {money(variant.priceCents ?? item.priceCents)}
+                </Button>) : <>
+                {item.priceCents > 0 && <Button variant="secondary" disabled={!item.available} onClick={() => add(item)} aria-label={`Agregar ${item.name}`}><Plus aria-hidden size={16} />{item.baseUnit} · {money(item.priceCents)}</Button>}
+                {item.presentations.map((part) => <Button key={part.id} variant="secondary" disabled={item.available < part.baseUnits}
+                  onClick={() => add(item, part)} aria-label={`Agregar ${part.name} de ${item.name}`}>{part.name} · {money(part.priceCents)}</Button>)}
+                {!item.priceCents && !item.presentations.length && <span className="muted">Sin precio de venta</span>}
+              </>}
             </div>}
+            {item.trackSerialized && <SerializedPicker base={base} branchId={branchId} product={item} open={pickerProductId === item.id}
+              initialQuery={pickerSearch} onClose={() => { setPickerProductId(""); setPickerSearch(""); }}
+              onSelect={(serial) => { add(item, undefined, serial); setPickerProductId(""); setPickerSearch(""); }} />}
           </li>)}</ul> : <p className="ops-state muted">No hay productos para esta búsqueda.</p>}
         </LoadState>
+        {!!cart?.length && <a className="jump-cart op-btn op-btn-primary" href="#carrito">
+          <ShoppingCart size={17} aria-hidden /> Ver carrito ({cart.reduce((n, item) => n + item.quantity, 0)})
+        </a>}
       </section>
-      <section className="surface ops-panel" aria-label="Carrito">
-        <h2>Carrito</h2>
+      <section id="carrito" tabIndex={-1} className="surface ops-panel sale-cart" aria-label="Carrito">
+        <h2><ShoppingCart size={19} aria-hidden />Carrito</h2>
         {cart?.length ? <>
-          <ul className="ops-records">{cart.map((item, index) => <li className="ops-record" key={item.productId + item.presentationId}>
-            <div className="ops-record-main"><strong>{item.title}</strong><small>{item.unit} · {money(item.expectedCents)}</small></div>
-            <label className="ops-field">Cantidad<input aria-label={`Cantidad de ${item.title} ${item.unit}`} className="op-input ops-quantity" type="number" min="1" max="999"
+          <ul className="ops-records">{cart.map((item, index) => <li className="ops-record" key={item.productId + (item.variantId ?? "") + item.presentationId + (item.serializedItemId ?? "")}>
+            <div className="ops-record-main"><strong>{item.title}</strong><small>{item.unit} · {money(item.expectedCents)}{item.serializedLabel ? ` · ${item.serializedLabel}` : ""}</small></div>
+            <label className="ops-field">Cantidad<input aria-label={`Cantidad de ${item.title} ${item.unit}`} className="op-input ops-quantity" type="number" min="1" max="999" disabled={!!item.serializedItemId}
               value={item.quantity} onChange={(event) => {
                 const value = Number(event.target.value);
                 if (Number.isInteger(value) && value > 0 && value <= 999) setCart(cart.map((row, i) => i === index ? { ...row, quantity: value } : row));
               }} /></label>
             <Button variant="secondary" onClick={() => setCart(cart.filter((_, i) => i !== index))} aria-label={`Quitar ${item.title} ${item.unit}`}>Quitar</Button>
           </li>)}</ul>
-          <PayForm cart={cart} current={cash.data?.current} branchId={branchId} base={base} onSubmitId={atCheckout} onPaid={purchased} canManage={canManage} />
+          <PayForm cart={cart} current={cash.data?.current} branchId={branchId} base={base} onSubmitId={atCheckout} onPaid={purchased} canManage={canManage} creditAvailable={creditAvailable} />
         </> : <p className="ops-state muted">Buscá o escaneá un artículo para comenzar.</p>}
         {cash.error && <p className="form-error" role="alert">{cash.error}</p>}
       </section>
@@ -260,11 +297,13 @@ function Register({ base, branchId, registerId, storage, goToCash, canManage }: 
       if (event.target === event.currentTarget) setTicket(undefined);
     }}>
       {ticket && <div className="dialog-content">
+        {ticket.brand?.logoData && <img className="ticket-company-logo" src={ticket.brand.logoData} alt="" />}
+        {ticket.brand && <p className="ticket-company-name">{ticket.brand.displayName}</p>}
         <h2 id="ticket-title">Ticket interno {ticket.number}</h2>
-        <p className="muted">{ticket.branch.name} · {localDateTime(ticket.createdAt)} · FEL pendiente de integración</p>
+        <p className="muted">{ticket.branch.name} · {localDateTime(ticket.createdAt)} · {fiscalAvailable ? "FEL pendiente de integración" : "Comprobante interno"}</p>
         {ticket.returned && <p className="form-error">Venta devuelta.</p>}
         <ul className="ops-records">{ticket.items.map((item) => <li key={item.id} className="ops-record">
-          <div className="ops-record-main"><strong>{item.productName}</strong><small>{item.quantity} × {item.unitName}{item.returned ? ` · ${item.returned} devueltas` : ""}</small></div><strong>{money(item.unitPriceCents * item.quantity)}</strong>
+          <div className="ops-record-main"><strong>{item.productName}</strong><small>{item.quantity} × {item.unitName}{item.serializedItem ? ` · ${[item.serializedItem.serial && `Serie ${item.serializedItem.serial}`, item.serializedItem.imei && `IMEI ${item.serializedItem.imei}`, item.serializedItem.imei2 && `IMEI 2 ${item.serializedItem.imei2}`].filter(Boolean).join(" · ")}` : ""}{item.returned ? ` · ${item.returned} devueltas` : ""}</small></div><strong>{money(item.unitPriceCents * item.quantity)}</strong>
         </li>)}</ul>
         <div className="fuel-quote">
           <span>Total<strong>{money(ticket.totalCents)}</strong></span>
@@ -276,7 +315,10 @@ function Register({ base, branchId, registerId, storage, goToCash, canManage }: 
         {fiscalNotice && <p role="status" className="notice">{fiscalNotice}</p>}
         <ReceiptEmails key={ticket.id} endpoint={`${base}/sales/${ticket.id}/receipt-emails`} />
         <div className="dialog-actions">
-          {canManage && !ticket.returned && !ticket.returnedCents && <ActionForm label="Preparar datos FEL" secondary onSaved={() => setFiscalNotice("Datos guardados para revisión fiscal.")}
+          {fiscalAvailable && canManage && !ticket.returned && !ticket.returnedCents && !ticket.creditCents && <ActionForm label="Crear documento FEL de prueba"
+            secondary onSaved={() => setFiscalNotice("Documento listo para certificar en Facturación FEL.")}
+            onSave={(form) => prepareFiscalSale(base, ticket.id, form)} form={<FiscalRecipientFields />} />}
+          {fiscalAvailable && canManage && !ticket.returned && !ticket.returnedCents && <ActionForm label="Preparar datos FEL" secondary onSaved={() => setFiscalNotice("Datos guardados para revisión fiscal.")}
             onSave={(form) => request(`${base}/integrations/fel/prepare`, { saleId: ticket.id, recipient: form.get("recipient"), recipientId: form.get("recipientId") })}
             form={<><label>Nombre del receptor<input name="recipient" className="op-input" minLength={2} maxLength={140} required /></label>
               <label>NIT del receptor o CF<input name="recipientId" className="op-input" maxLength={18} required /></label></>} />}
@@ -290,7 +332,7 @@ function Register({ base, branchId, registerId, storage, goToCash, canManage }: 
               form={<><p className="muted">Elegí cantidades a devolver. Las unidades quedarán en cuarentena y el reintegro se registra en caja.</p>
                 {ticket.items.filter((item) => item.returned < item.quantity).map((item) =>
                   <label key={item.id}>{item.productName} · {item.unitName}<input className="op-input" name={`return-${item.id}`} type="number"
-                    min={0} max={item.quantity - item.returned} defaultValue={item.quantity - item.returned} required /></label>)}
+                    min={0} max={item.quantity - item.returned} defaultValue={item.serializedItem ? 0 : item.quantity - item.returned} required /></label>)}
                 <label>Motivo de devolución<input className="op-input" name="reason" minLength={3} maxLength={180} required /></label></>} />}
           <Button variant="secondary" onClick={() => window.print()}>Imprimir ticket</Button>
           <Button onClick={() => ticketDialog.current?.close()}>Cerrar ticket</Button>
@@ -298,6 +340,43 @@ function Register({ base, branchId, registerId, storage, goToCash, canManage }: 
       </div>}
     </dialog>
   </>;
+}
+
+function SerializedPicker({ base, branchId, product, open, initialQuery, onClose, onSelect }: {
+  base: string; branchId: string; product: CatalogProduct; open: boolean; initialQuery: string;
+  onClose: () => void; onSelect: (item: SerializedInventoryPage["items"][number]) => void;
+}) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [search, setSearch] = useState(initialQuery);
+  const [applied, setApplied] = useState(initialQuery);
+  const [page, setPage] = useState(1);
+  useEffect(() => {
+    if (open) {
+      setSearch(initialQuery); setApplied(initialQuery); setPage(1);
+      if (!dialog.current?.open) dialog.current?.showModal();
+    } else if (dialog.current?.open) dialog.current.close();
+  }, [open, initialQuery, product.id]);
+  const result = useRequest<SerializedInventoryPage>(open
+    ? `${base}/serialized-items?branch=${branchId}&product=${product.id}&q=${encodeURIComponent(applied)}&page=${page}` : null);
+  return <dialog className="cash-ticket" ref={dialog} aria-labelledby={`serial-picker-${product.id}`} onClose={onClose}>
+    <div className="dialog-content">
+      <h2 id={`serial-picker-${product.id}`}>Elegir unidad · {product.name}</h2>
+      <form className="ops-filters" onSubmit={(event) => { event.preventDefault(); setApplied(search.trim()); setPage(1); }}>
+        <label className="ops-field">Buscar o escanear serie / IMEI<input className="op-input" type="search" value={search}
+          onChange={(event) => setSearch(event.target.value)} placeholder="Número de serie o IMEI" /></label>
+        <Button variant="secondary">Buscar</Button>
+      </form>
+      <LoadState active={!!result.data} error={result.error} retry={result.refresh}>
+        {result.data?.items.length ? <ul className="ops-records">{result.data.items.map((item) => <li className="ops-record" key={item.id}>
+          <div className="ops-record-main"><strong>{item.variantName ? `${item.variantName} · ${item.productName}` : item.productName}</strong>
+            <small>{[item.serial && `Serie ${item.serial}`, item.imei && `IMEI ${item.imei}`, item.imei2 && `IMEI 2 ${item.imei2}`].filter(Boolean).join(" · ")}</small></div>
+          <Button variant="secondary" onClick={() => onSelect(item)}>Agregar · {money(item.variantPriceCents ?? product.priceCents)}</Button>
+        </li>)}</ul> : <p className="ops-state muted">No hay unidades disponibles para esta búsqueda.</p>}
+        <Pager page={page} total={result.data?.total ?? 0} change={setPage} />
+      </LoadState>
+      <div className="dialog-actions"><Button variant="secondary" onClick={onClose}>Cerrar</Button></div>
+    </div>
+  </dialog>;
 }
 
 const emailStates = { QUEUED: "En cola", SENDING: "Enviando", SENT: "Aceptado por correo", REVIEW: "Requiere revisión" };
@@ -328,17 +407,25 @@ function ReceiptEmails({ endpoint }: { endpoint: string }) {
   </div>;
 }
 
-function PayForm({ cart, base, branchId, current, onSubmitId, onPaid, canManage }: {
+function PayForm({ cart, base, branchId, current, onSubmitId, onPaid, canManage, creditAvailable }: {
   cart: CartItem[]; base: string; branchId: string; current: CashOverview["current"] | undefined;
-  canManage: boolean; onSubmitId: () => string; onPaid: (ticket: Ticket) => void;
+  canManage: boolean; onSubmitId: () => string; onPaid: (ticket: Ticket) => void; creditAvailable: boolean;
 }) {
   const [discount, setDiscount] = useState("");
-  const [kind, setKind] = useState<"cash" | "split">("cash");
+  const [kind, setKind] = useState<"cash" | "split" | "credit" | "mixed">("cash");
+  const [customerId, setCustomerId] = useState("");
+  const [creditAmount, setCreditAmount] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const creditCustomers = useRequest<{ records: CreditCustomer[] }>(creditAvailable ? `${base}/credit/customers?page=1` : null);
   const gross = cart.reduce((total, item) => total + item.quantity * item.expectedCents, 0);
   const discountCents = discount ? scaledInput(discount, 2) : 0;
   const total = gross - discountCents;
+  let parsedCredit = 0;
+  try { parsedCredit = creditAmount ? scaledInput(creditAmount, 2) : 0; } catch {}
+  const creditCents = kind === "credit" ? total : kind === "mixed" ? parsedCredit : 0;
+  const needsCredit = kind === "credit" || kind === "mixed";
+  const eligibleCustomers = creditCustomers.data?.records.filter((customer) => customer.availableCents > 0 && !customer.creditBlocked) ?? [];
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -348,15 +435,25 @@ function PayForm({ cart, base, branchId, current, onSubmitId, onPaid, canManage 
     try {
       if (!(total > 0)) throw new Error("El total debe ser mayor que Q0.");
       const parseMoney = (key: string) => fields.get(key) ? scaledInput(fields.get(key), 2) : 0;
-      const payments = kind === "cash" ? [{ method: "CASH", amountCents: total }]
+      const payments = kind === "cash" ? [{ method: "CASH" as const, amountCents: total }]
+        : kind === "credit" ? []
         : methods.map((method) => ({ method: method.id, amountCents: parseMoney(method.id), reference: fields.get(`${method.id}-ref`) })).filter((item) => item.amountCents !== 0);
-      if (payments.reduce((sum, item) => sum + item.amountCents, 0) !== total) throw new Error("El pago debe sumar el total de la venta.");
+      if (kind === "mixed" && creditCents <= 0) throw new Error("Ingresá el saldo que se financiará al crédito.");
+      if (payments.reduce((sum, item) => sum + item.amountCents, 0) + creditCents !== total) {
+        throw new Error("Los pagos y el saldo al crédito deben sumar el total de la venta.");
+      }
+      if (creditCents > 0 && !customerId) throw new Error("Elegí un cliente para vender al crédito.");
+      if (creditCents > 0 && !eligibleCustomers.some((customer) => customer.id === customerId)) {
+        throw new Error("El cliente no tiene crédito disponible. Actualizá la lista o elegí otro cliente.");
+      }
       const result = await request<Ticket>(`${base}/sales`, {
         id: onSubmitId(), branchId, shiftId: current.id, discountCents, discountReason: fields.get("reason"),
-        tenderedCents: parseMoney("received"), payments,
-        items: cart.map(({ productId, presentationId, quantity, expectedCents }) => ({ productId, presentationId, quantity, expectedCents })),
+        tenderedCents: parseMoney("received"), payments, creditCents,
+        ...(creditCents > 0 && { customerId, ...(fields.get("dueOn") && { dueOn: fields.get("dueOn") }) }),
+        items: cart.map(({ productId, variantId, presentationId, serializedItemId, quantity, expectedCents }) => ({ productId, variantId, presentationId, serializedItemId, quantity, expectedCents })),
       });
       onPaid(result);
+      setKind("cash"); setCreditAmount(""); setCustomerId("");
     } catch (failure) { setError(failure instanceof Error && !(failure instanceof TypeError) ? failure.message : message(failure)); } finally { setSaving(false); }
   }
 
@@ -364,14 +461,25 @@ function PayForm({ cart, base, branchId, current, onSubmitId, onPaid, canManage 
     {canManage && <div className="field-pair"><label>Descuento de la venta (Q)<input className="op-input" name="discount" inputMode="decimal" value={discount} onChange={(event) => setDiscount(event.target.value)} maxLength={11} /></label>
       {discountCents > 0 && <label>Motivo del descuento<input className="op-input" name="reason" maxLength={180} required /></label>}</div>}
     <div className="fuel-quote"><span>Total a cobrar<strong>{Number.isFinite(total) ? money(total) : "—"}</strong></span></div>
-    <label>Forma de pago<select className="op-input" value={kind} onChange={(event) => setKind(event.target.value as "cash" | "split")}>
+    <label>Forma de pago<select className="op-input" value={kind} onChange={(event) => setKind(event.target.value as typeof kind)}>
       <option value="cash">Efectivo</option><option value="split">Tarjeta, transferencia o pago mixto</option>
+      {creditAvailable && <><option value="credit">Crédito comercial</option><option value="mixed">Pago parcial y crédito</option></>}
     </select></label>
-    {kind === "split" && methods.map((method) => <div className="field-pair" key={method.id}>
+    {needsCredit && <div className="credit-sale-fields">
+      <label>Cliente<select className="op-input" value={customerId} onChange={(event) => setCustomerId(event.target.value)} required>
+        <option value="">Elegí un cliente</option>
+        {eligibleCustomers.map((customer) => <option value={customer.id} key={customer.id}>{customer.name} · disponible {money(customer.availableCents)}</option>)}
+      </select></label>
+      {kind === "mixed" && <label>Saldo al crédito (Q)<input className="op-input" name="credit" inputMode="decimal" value={creditAmount} onChange={(event) => setCreditAmount(event.target.value)} maxLength={11} required /></label>}
+      <label>Vence el (opcional)<input className="op-input" type="date" name="dueOn" /></label>
+      {creditCustomers.error && <p className="form-error" role="alert">No se pudo cargar la lista de clientes. Reintentá antes de confirmar.</p>}
+      {creditCustomers.data && !eligibleCustomers.length && <p className="muted">No hay clientes con crédito disponible. Habilitalo en Cuentas por cobrar.</p>}
+    </div>}
+    {(kind === "split" || kind === "mixed") && methods.map((method) => <div className="field-pair" key={method.id}>
       <label>{method.name} aplicado (Q)<input className="op-input" name={method.id} inputMode="decimal" maxLength={11} /></label>
       {method.id !== "CASH" && <label>Referencia de {method.name.toLowerCase()}<input className="op-input" name={`${method.id}-ref`} maxLength={80} /></label>}
     </div>)}
-    <label>Efectivo recibido (Q)<input className="op-input" name="received" inputMode="decimal" maxLength={11} /></label>
+    {kind !== "credit" && <label>Efectivo recibido (Q)<input className="op-input" name="received" inputMode="decimal" maxLength={11} /></label>}
     {error && <p role="alert" className="form-error">{error}</p>}
     <Button disabled={!current || saving || !(total > 0)}>{saving ? "Confirmando…" : "Confirmar venta"}</Button>
   </form>;

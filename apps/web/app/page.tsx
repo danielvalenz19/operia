@@ -1,14 +1,24 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
-import { Activity, ArrowDown, ArrowDownToLine, ArrowRight, ArrowUpRight, BarChart3, BookOpen, Boxes, Building2, CalendarClock, ChevronLeft, ChevronRight, CircleHelp, Fuel, House, LogOut, Package, Plus, Plug, ReceiptText, Users, Search, Settings2, ShoppingCart, Sparkles, Wallet, X, type LucideIcon } from "lucide-react";
-import { receiptInput, workspaceInput, type Inventory, type Lot, type LotHistory, type Workspace } from "@operia/contracts";
+import { Eye, EyeOff, PanelLeftClose, PanelLeftOpen, ChartPie, FileText, Banknote, Bot, ListChecks, Activity, ArrowDown, ArrowDownToLine, ArrowRight, ArrowUpRight, BarChart3, BookOpen, Boxes, Building2, CalendarClock, ChevronLeft, ChevronRight, CircleHelp, Fuel, HandCoins, House, LogOut, MessageSquare, Package, Plus, Plug, ReceiptText, Users, Search, Settings2, ShoppingCart, Sparkles, Wallet, X, type LucideIcon } from "lucide-react";
+import { receiptInput, workspaceInput, type Inventory, type Lot, type LotHistory, type Workspace, type WorkspaceAccess, type CapabilityKey } from "@operia/contracts";
+import { marca } from "../lib/marca";
+import { Logo, AccessBrand } from "../components/ui/brand";
+import { Skeleton } from "../components/ui/skeleton";
+import { ModuleFinder } from "../components/ui/module-finder";
 import { Button } from "../components/ui/button";
 import { SelectField } from "../components/ui/select";
 
 import { message, request, RequestError } from "../lib/api";
 import { CashScreen, CheckoutScreen } from "../components/operations/checkout";
+import { QuotesScreen } from "../components/operations/quotes";
+import { FiscalScreen } from "../components/operations/fiscal";
+import { WhatsAppScreen } from "../components/operations/whatsapp";
+import { ArmScreen } from "../components/operations/arm";
 import { CrmScreen } from "../components/operations/crm";
+import { OnboardingScreen, SubscriptionScreen } from "../components/operations/saas";
+import { AnalyticsScreen, BusinessIntelligence } from "../components/operations/analytics";
 import { AssistantScreen } from "../components/operations/assistant";
 import { CatalogScreen } from "../components/operations/catalog";
 import { ActivityScreen, KardexScreen, LotActions, kinds } from "../components/operations/kardex";
@@ -16,6 +26,8 @@ import { PurchasesScreen } from "../components/operations/purchases";
 import { SettingsScreen, SupportScreen, ReportsScreen, IntegrationsScreen, InviteNotice } from "../components/operations/admin";
 import { operationsBase, useRequest } from "../components/operations/shared";
 import { FuelScreen } from "../components/fuel/screen";
+import { CreditScreen } from "../components/operations/credit";
+import { ExpensesScreen } from "../components/operations/expenses";
 
 type Viewer = { name: string; email: string; emailVerified: boolean };
 type Filters = { q: string; branch: string; status: string; page: number };
@@ -24,16 +36,14 @@ const statusLabel = { expired: "Vencido", expiring: "Por vencer", current: "Vige
 const statusStyle = { expired: "danger", expiring: "warning", current: "success" };
 const formatDate = new Intl.DateTimeFormat("es-GT", { dateStyle: "medium", timeZone: "UTC" });
 
-function Logo({ inverted = false }: { inverted?: boolean }) {
-  return <img src={`/brand/logos/operia-${inverted ? "invertido" : "principal"}.svg`} alt="Operia" width="132" height="37" />;
-}
-
 function FormError({ text }: { text: string }) {
   return text ? <p className="form-error" role="alert">{text}</p> : null;
 }
 
 function Account({ onSuccess }: { onSuccess: () => Promise<void> }) {
+  const [visible, setVisible] = useState(false);
   const [register, setRegister] = useState(false);
+  useEffect(() => { if (new URLSearchParams(window.location.search).get("registro") === "1") setRegister(true); }, []);
   const [challenge, setChallenge] = useState<"totp" | "backup">();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -61,7 +71,7 @@ function Account({ onSuccess }: { onSuccess: () => Promise<void> }) {
   }
 
   if (challenge) return <main className="access">
-    <div className="access-brand"><Logo inverted /></div>
+    <AccessBrand />
     <section className="access-panel" aria-labelledby="mfa-title">
       <h1 id="mfa-title">Verificá tu identidad</h1>
       <p className="muted">Ingresá {challenge === "totp" ? "el código de tu app de autenticación." : "un código de recuperación."}</p>
@@ -80,23 +90,30 @@ function Account({ onSuccess }: { onSuccess: () => Promise<void> }) {
 
   return (
     <main className="access">
-      <div className="access-brand"><Logo inverted /><p>Inventario de farmacia</p></div>
+      <AccessBrand />
       <section className="access-panel" aria-labelledby="auth-title">
-        <h1 id="auth-title">{register ? "Creá tu cuenta" : "Iniciá sesión"}</h1>
-        <p className="muted">{register ? "Prepará el espacio de trabajo de tu empresa." : "Ingresá a tu espacio de trabajo."}</p>
+        <h1 id="auth-title">{register ? "Creá tu cuenta" : `Ingresá a ${marca.nombre}`}</h1>
+        <p className="muted">{register ? "Prepará el espacio de trabajo de tu empresa." : "Usá el correo de tu cuenta para continuar."}</p>
         <form className="stack-form" onSubmit={submit}>
           {register && <label>Nombre<input className="op-input" name="name" autoComplete="name" required maxLength={100} /></label>}
           <label>Correo electrónico<input className="op-input" name="email" type="email" autoComplete="email" spellCheck={false} required /></label>
-          <label>Contraseña<input className="op-input" name="password" type="password" autoComplete={register ? "new-password" : "current-password"} minLength={register ? 10 : undefined} required /></label>
+          <div className="password-field">
+            <label htmlFor="account-password">Contraseña</label>
+            <input id="account-password" className="op-input" name="password" type={visible ? "text" : "password"} autoComplete={register ? "new-password" : "current-password"} minLength={register ? 10 : undefined} required />
+            <button type="button" aria-label={visible ? "Ocultar clave" : "Mostrar clave"} onClick={() => setVisible(!visible)}>
+              {visible ? <EyeOff size={18} aria-hidden /> : <Eye size={18} aria-hidden />}
+            </button>
+          </div>
           {register && <small className="muted">Usá al menos 10 caracteres.</small>}
           <FormError text={error} />
           <Button disabled={busy}>{busy ? "Un momento…" : register ? "Crear cuenta" : "Ingresar"} <ArrowRight size={16} aria-hidden /></Button>
         </form>
-        <button className="text-button" type="button" disabled={busy} onClick={() => { setRegister(!register); setError(""); }}>
+        <button className="text-button" type="button" disabled={busy} onClick={() => { setVisible(false); setRegister(!register); setError(""); }}>
           {register ? "Ya tengo una cuenta" : "Creá una cuenta"}
         </button>
         {!register && <a className="text-button account-help" href="/recuperar">Olvidé mi contraseña</a>}
         <a className="text-button account-help" href="/ayuda">Centro de Ayuda</a>
+        <a className="text-button account-help demo-link" href="/comercial">Conocé {marca.nombre}</a>
       </section>
     </main>
   );
@@ -269,7 +286,7 @@ function LotDetail({ endpoint, base, lot, branches, onChange, onClose }: { endpo
             <li key={movement.id}><time dateTime={movement.createdAt}>{formatMovementDate.format(new Date(movement.createdAt))}</time>
               <span>{kinds[movement.kind] ?? movement.kind} · {movement.quantity > 0 ? "+" : ""}{formatUnits.format(movement.quantity)} unidades</span></li>
           ))}</ul>
-        ) : <p role="status" className="muted">Cargando movimientos…</p>}
+        ) : <Skeleton label="Cargando movimientos…" />}
         <LotActions base={base} lot={lot} branches={branches} onSaved={() => { dialog.current?.close(); onChange(); }} />
         <div className="dialog-actions"><Button variant="secondary" onClick={() => dialog.current?.close()}>Cerrar detalle</Button></div>
       </div>
@@ -277,9 +294,9 @@ function LotDetail({ endpoint, base, lot, branches, onChange, onClose }: { endpo
   );
 }
 
-function InventoryScreen({ space }: { space: Workspace }) {
+function InventoryScreen({ space, initialBranch }: { space: Workspace; initialBranch?: string }) {
   const endpoint = `/api/v1/organizations/${encodeURIComponent(space.slug)}/lots`;
-  const [filters, setFilters] = useState<Filters>(defaults);
+  const [filters, setFilters] = useState<Filters>({ ...defaults, branch: initialBranch ?? "" });
   const [search, setSearch] = useState("");
   const [inventory, setInventory] = useState<Inventory>();
   const [busy, setBusy] = useState(true);
@@ -340,7 +357,7 @@ function InventoryScreen({ space }: { space: Workspace }) {
           </div>
         </form>
         <div aria-busy={busy}>
-          {busy ? <p className="empty" role="status">Cargando lotes…</p>
+          {busy ? <Skeleton kind="table" label="Cargando lotes…" />
             : error ? <div className="empty"><FormError text={error} /><Button variant="secondary" onClick={() => reload((id) => id + 1)}>Reintentar</Button></div>
             : inventory?.lots.length ? <LotsTable lots={inventory.lots} onSelect={setSelected} />
             : <div className="empty"><Package size={24} aria-hidden /><p>{filtered ? "Ningún lote coincide con los filtros." : "Todavía no hay lotes registrados."}</p>
@@ -366,44 +383,65 @@ function InventoryScreen({ space }: { space: Workspace }) {
   );
 }
 
-const navigationGroups = ["General", "Operación", "Administración"] as const;
+const navigationGroups = ["General", "Comercial", "Inventario", "Finanzas", "Clientes", "Analytics", "Administración"] as const;
 const modules = [
-  { id: "home", title: "Inicio", group: "General", icon: House, owner: true },
+  { id: "home", title: "Inicio", group: "General", capability: "ANALYTICS", icon: House, owner: true },
   { id: "activity", title: "Actividad", group: "General", icon: Activity },
-  { id: "inventory", title: "Inventario", group: "Operación", icon: Boxes },
-  { id: "catalog", title: "Catálogo", group: "Operación", icon: Package },
-  { id: "purchases", title: "Compras", group: "Operación", icon: ShoppingCart },
-  { id: "kardex", title: "Kardex", group: "Operación", icon: BookOpen },
-  { id: "checkout", title: "Punto de venta", group: "Operación", icon: ReceiptText, owner: true, cashier: true },
-  { id: "cash", title: "Caja", group: "Operación", icon: Wallet, owner: true, cashier: true },
-  { id: "crm", title: "CRM", group: "Operación", icon: Users, owner: true },
-  { id: "fuel", title: "Gasolineras", group: "Operación", icon: Fuel, owner: true },
-  { id: "reports", title: "Reportes", group: "Administración", icon: BarChart3, owner: true },
-  { id: "assistant", title: "Asistente", group: "Administración", icon: Sparkles, owner: true },
+  { id: "inventory", title: "Inventario", group: "Inventario", capability: "INVENTORY", icon: Boxes },
+  { id: "catalog", title: "Catálogo", group: "Inventario", capability: "INVENTORY", icon: Package },
+  { id: "purchases", title: "Compras", group: "Comercial", capability: "PURCHASES", icon: ShoppingCart },
+  { id: "kardex", title: "Kardex", group: "Inventario", capability: "INVENTORY", icon: BookOpen },
+  { id: "checkout", title: "Punto de venta", group: "Comercial", capability: "POS", icon: ReceiptText, owner: true, cashier: true },
+  { id: "cash", title: "Caja", group: "Finanzas", capability: "POS", icon: Wallet, owner: true, cashier: true },
+  { id: "credit", title: "Cuentas por cobrar", group: "Finanzas", capability: "CREDIT_MANAGEMENT", icon: HandCoins, cashier: true },
+  { id: "expenses", title: "Gastos", group: "Finanzas", icon: ArrowDown, owner: true },
+  { id: "fel", title: "Facturación FEL", group: "Finanzas", capability: "FEL", icon: ReceiptText, owner: true },
+  { id: "quotes", title: "Cotizaciones", group: "Clientes", capability: "QUOTATIONS", icon: FileText, owner: true },
+  { id: "whatsapp", title: "WhatsApp", group: "Clientes", capability: "WHATSAPP", icon: MessageSquare, owner: true },
+  { id: "arm", title: "ARM", group: "Clientes", capability: "ARM", icon: Bot, owner: true },
+  { id: "crm", title: "CRM", group: "Clientes", capability: "CRM", icon: Users, owner: true },
+  { id: "fuel", title: "Gasolineras", group: "Comercial", capability: "FUEL_MANAGEMENT", icon: Fuel, owner: true },
+  { id: "reports", title: "Reportes", group: "Analytics", capability: "ANALYTICS", icon: BarChart3, owner: true },
+  { id: "analytics", title: "Analytics", group: "Analytics", capability: "ANALYTICS", icon: ChartPie, owner: true },
+  { id: "intelligence", title: "Intelligence", group: "Analytics", capability: "AI_INTELLIGENCE", icon: Sparkles, owner: true },
+  { id: "assistant", title: "Asistente", group: "Analytics", capability: "AI_INTELLIGENCE", icon: Sparkles, owner: true },
   { id: "integrations", title: "Integraciones", group: "Administración", icon: Plug, owner: true },
+  { id: "onboarding", title: "Preparar empresa", group: "Administración", icon: ListChecks, owner: true },
+  { id: "subscription", title: "Suscripción", group: "Administración", icon: Banknote, owner: true },
   { id: "settings", title: "Configuración", group: "Administración", icon: Settings2, owner: true },
   { id: "support", title: "Soporte", group: "Administración", icon: CircleHelp, owner: true },
 ] as const satisfies readonly {
-  id: string; title: string; group: (typeof navigationGroups)[number]; icon: LucideIcon; owner?: boolean; cashier?: boolean;
+  id: string; title: string; group: (typeof navigationGroups)[number]; icon: LucideIcon; owner?: boolean; cashier?: boolean; capability?: CapabilityKey;
 }[];
 type Module = (typeof modules)[number]["id"];
 
 export default function Home() {
+  const [compact, setCompact] = useState(false);
   const [viewer, setViewer] = useState<Viewer | null>();
   const [spaces, setSpaces] = useState<Workspace[]>([]);
   const [slug, setSlug] = useState("");
-  const [module, setModule] = useState<Module>("inventory");
+  const [{ module, initialBranch }, setView] = useState<{ module: Module; initialBranch?: string }>({ module: "inventory" });
+  const setModule = (module: Module, initialBranch?: string) => setView({ module, initialBranch });
   const [error, setError] = useState("");
   const [invite, setInvite] = useState("");
   const active = slug === "__new__" ? undefined : spaces.find((space) => space.slug === slug) ?? spaces[0];
 
-  const role = useRequest<{ role: string }>(active ? `/api/v1/organizations/${encodeURIComponent(active.slug)}/role` : null);
+  const role = useRequest<WorkspaceAccess>(active ? `/api/v1/organizations/${encodeURIComponent(active.slug)}/access` : null);
   const isCashier = role.data?.role === "CASHIER";
   const allowed = modules.filter((item) => {
+    if (!role.data) return false;
+    if (role.data.webPilot && item.id === "integrations") return false;
+    if (role.data.suspended) return role.data.role === "OWNER" && ["subscription", "support"].includes(item.id);
+    if (item.id === "activity" && role.data.branchRestricted) return false;
+    if ("capability" in item) {
+      const capability = role.data.capabilities.find((entry) => entry.key === item.capability);
+      if (!capability?.available || !capability.included || !capability.enabled) return false;
+      if (item.id === "assistant" && !capability.configured) return false;
+    }
     if (isCashier) return "cashier" in item || item.id === "activity";
-    return !("owner" in item && item.owner) || role.data?.role === "OWNER";
+    return !("owner" in item && item.owner) || role.data.role === "OWNER";
   });
-  const actualModule = allowed.some((item) => item.id === module) ? module : isCashier ? "checkout" : "inventory";
+  const actualModule = allowed.some((item) => item.id === module) ? module : role.data?.suspended ? "subscription" : isCashier ? "checkout" : "inventory";
 
   useEffect(() => {
     const token = new URLSearchParams(window.location.search).get("invite");
@@ -438,14 +476,30 @@ export default function Home() {
     }
   }
 
-  if (viewer === undefined) return <main className="loading"><Logo />{error ? <><FormError text={error} /><Button onClick={refresh}>Reintentar</Button></> : <p role="status">Cargando Operia…</p>}</main>;
+  const moduleTitle = active && role.data ? allowed.find(item => item.id === actualModule)?.title : undefined;
+  useEffect(() => {
+    document.title = moduleTitle ? `${moduleTitle} | ${marca.nombre}` : `${marca.nombre} | Gestión comercial`;
+    window.scrollTo(0, 0);
+    document.querySelector(".module-nav [aria-current]")?.scrollIntoView({ block: "nearest" });
+  }, [moduleTitle, active?.id]);
+
+  if (viewer === undefined) return error
+    ? <main className="loading"><Logo /><FormError text={error} /><Button onClick={refresh}>Reintentar</Button></main>
+    : <main><Skeleton kind="launch" label={`Cargando ${marca.nombre}…`} /></main>;
   if (viewer === null) return <Account onSuccess={refresh} />;
 
   return (
-    <div className="shell">
+    <div className="shell" data-compact={compact}>
       <a className="skip" href="#contenido">Ir al contenido</a>
       <aside className="sidebar">
-        <div className="sidebar-brand"><Logo /></div>
+        <div className="sidebar-brand">
+          <Logo inverted />
+          <img className="compact-symbol" src={marca.favicon} alt={marca.nombre} width={34} height={34} />
+          <button type="button" className="collapse-nav" aria-label={compact ? "Expandir menú" : "Contraer menú"}
+            aria-expanded={!compact} onClick={() => setCompact(!compact)}>
+            {compact ? <PanelLeftOpen size={18} aria-hidden /> : <PanelLeftClose size={18} aria-hidden />}
+          </button>
+        </div>
         {active && <>
           <nav className="module-nav" aria-label="Operación">{navigationGroups.map((group) => {
             const items = allowed.filter((item) => item.group === group);
@@ -453,8 +507,8 @@ export default function Home() {
             return <div className="nav-group" key={group}>
               <p>{group}</p>
               <ul>{items.map(({ id, title, icon: Icon }) => <li key={id}>
-                <button type="button" aria-current={actualModule === id ? "page" : undefined} onClick={() => setModule(id)}>
-                  <Icon size={17} strokeWidth={1.7} aria-hidden />{title}
+                <button type="button" title={compact ? title : undefined} aria-label={title} aria-current={actualModule === id ? "page" : undefined} onClick={() => setModule(id)}>
+                  <Icon size={18} strokeWidth={1.7} aria-hidden /><span>{title}</span>
                 </button>
               </li>)}</ul>
             </div>;
@@ -469,15 +523,20 @@ export default function Home() {
         <header className="topbar">
           {spaces.length > 0 && (
             <div className="work-selector">
-              <SelectField label="Empresa" value={active?.slug ?? "__new__"} onChange={setSlug} icon={Building2}
+              <SelectField label="Empresa" value={active?.slug ?? "__new__"} onChange={(value) => { setSlug(value); setModule(module); }} icon={Building2}
                 options={[...spaces.map((space) => ({ value: space.slug, label: space.name })),
                   { value: "__new__", label: "Crear otra empresa", icon: Plus, separator: true }]} />
             </div>
           )}
           <div className="account-bar">
             <a className="icon-control" href="/ayuda" aria-label="Centro de Ayuda" title="Centro de Ayuda"><CircleHelp size={18} aria-hidden /></a>
-            <span className="account-initial" aria-hidden>{Array.from(viewer.name.trim())[0]?.toLocaleUpperCase("es-GT")}</span>
-            <span className="account-name">{viewer.name}</span>
+            {allowed.length > 0 && <ModuleFinder items={allowed} navigate={setModule} />}
+            <a className="profile-link" href="/cuenta" aria-label={viewer.name}>
+              <span className="account-initial" aria-hidden>{Array.from(viewer.name.trim())[0]?.toLocaleUpperCase("es-GT")}</span>
+              <span className="account-name">{viewer.name}
+                {role.data && <small>{role.data.role === "OWNER" ? "Propietario" : isCashier ? "Caja" : "Inventario"}</small>}
+              </span>
+            </a>
             <button className="icon-control account-exit" type="button" onClick={signOut} title="Cerrar sesión" aria-label="Cerrar sesión"><LogOut size={17} aria-hidden /></button>
           </div>
         </header>
@@ -491,7 +550,8 @@ export default function Home() {
             setModule("inventory");
             window.history.replaceState(null, "", "/");
           }} />}
-          {active ? <SelectedModule key={active.id + actualModule} module={actualModule} space={active} viewer={viewer} canManage={role.data?.role === "OWNER"} navigate={setModule} />
+          {active && role.data?.suspended && <p role="status" className="form-error ops-section">La empresa está suspendida. El propietario puede consultar Suscripción y Soporte.</p>}
+          {active && role.data?.suspended && role.data.role !== "OWNER" ? null : active && !role.data ? <><FormError text={role.error ?? ""} />{role.error ? <Button onClick={role.refresh}>Reintentar acceso</Button> : <Skeleton kind="page" label="Cargando espacio…" />}</> : active ? <SelectedModule key={active.id + actualModule} module={actualModule} initialBranch={initialBranch} space={active} viewer={viewer} canManage={role.data?.role === "OWNER"} navigate={setModule} refreshAccess={role.refresh} access={role.data!} />
             : !invite && <WorkspaceForm onCreated={(space) => { setSpaces((previous) => [...previous.filter((item) => item.id !== space.id), space]); setSlug(space.slug); }} onCancel={spaces.length ? () => setSlug(spaces[0].slug) : undefined} /> }
         </main>
       </div>
@@ -500,23 +560,34 @@ export default function Home() {
 }
 
 
-function SelectedModule({ module, space, viewer, canManage, navigate }: { module: Module; space: Workspace; viewer: Viewer; canManage: boolean; navigate: (module: Module) => void }) {
+function SelectedModule({ module, initialBranch, space, viewer, canManage, navigate, refreshAccess, access }: { module: Module; initialBranch?: string; space: Workspace; viewer: Viewer; canManage: boolean; navigate: (module: Module, branch?: string) => void; refreshAccess: () => void; access: WorkspaceAccess }) {
+  const allowed = (key: CapabilityKey) => access.capabilities.some((item) => item.key === key && item.available && item.included && item.enabled);
   switch (module) {
-    case "inventory": return <InventoryScreen space={space} />;
+    case "onboarding": return <OnboardingScreen space={space} open={navigate} onSaved={refreshAccess} />;
+    case "subscription": return <SubscriptionScreen space={space} />;
+    case "analytics": return <AnalyticsScreen space={space} canCustomize={allowed("CUSTOM_DASHBOARDS")} fuel={allowed("FUEL_MANAGEMENT")} credit={allowed("CREDIT_MANAGEMENT")} />;
+    case "intelligence": return <BusinessIntelligence space={space} credit={allowed("CREDIT_MANAGEMENT")} />;
+    case "inventory": return <InventoryScreen initialBranch={initialBranch} space={space} />;
+    case "fel": return <FiscalScreen space={space} />;
+    case "quotes": return <QuotesScreen space={space} />;
+    case "whatsapp": return <WhatsAppScreen space={space} />;
+    case "arm": return <ArmScreen space={space} whatsapp={allowed("WHATSAPP")} openQuotes={() => navigate("quotes")} />;
     case "crm": return <CrmScreen space={space} />;
     case "fuel": return <FuelScreen space={space} />;
     case "catalog": return <CatalogScreen space={space} />;
     case "purchases": return <PurchasesScreen space={space} />;
     case "kardex": return <KardexScreen space={space} canManage={canManage} />;
     case "activity": return <ActivityScreen space={space} />;
-    case "checkout": return <CheckoutScreen space={space} canManage={canManage} goToCash={() => navigate("cash")} />;
-    case "cash": return <CashScreen space={space} canManage={canManage} />;
+    case "checkout": return <CheckoutScreen space={space} canManage={canManage} creditAvailable={allowed("CREDIT_MANAGEMENT")} fiscalAvailable={allowed("FEL")} goToCash={branch => navigate("cash", branch)} />;
+    case "cash": return <CashScreen initialBranch={initialBranch} space={space} canManage={canManage} />;
+    case "credit": return <CreditScreen space={space} canManage={canManage} />;
+    case "expenses": return <ExpensesScreen space={space} />;
     case "assistant": return <AssistantScreen space={space} />;
     case "integrations": return <IntegrationsScreen space={space} />;
-    case "settings": return <SettingsScreen space={space} viewer={viewer} />;
+    case "settings": return <SettingsScreen space={space} viewer={viewer} access={access} refreshAccess={refreshAccess} />;
     case "support": return <SupportScreen space={space} />;
     case "home":
     case "reports":
-      return <ReportsScreen space={space} dashboard={module === "home"} openStock={() => navigate("inventory")} openCash={() => navigate("cash")} openSettings={() => navigate("settings")} />;
+      return <ReportsScreen space={space} dashboard={module === "home"} openStock={allowed("INVENTORY") ? branch => navigate("inventory", branch) : undefined} openCash={allowed("POS") ? branch => navigate("cash", branch) : undefined} openSettings={() => navigate("settings")} />;
   }
 }

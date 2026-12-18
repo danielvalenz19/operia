@@ -5,3 +5,11 @@ allowBuilds:
   "@prisma/engines": true
   esbuild: true
   prisma: true
+overrides:
+  "@expo/cli>zod": 4.6.7
+  "query-string>decode-uri-component": 0.5.1
+  "@prisma/config>effect": 3.22.1
+  "archiver-node>minimatch": 11.0.10
+  "readdir-glob>minimatch": 11.0.10
+patchedDependencies:
+  query-string@7.1.3: patches/query-string@7.1.3.patch

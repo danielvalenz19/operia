@@ -1,5 +1,7 @@
 "use client";
 
+import { Skeleton } from "../ui/skeleton";
+
 import { useEffect, useState } from "react";
 import { Fuel, RefreshCw } from "lucide-react";
 import { fuelLabels, fuelPriceInput, fuelReceiptInput, fuelStationInput, fuels, scaledInput, type Branch, type FuelOverview, type Workspace } from "@operia/contracts";
@@ -80,7 +82,7 @@ export function FuelScreen({ space }: { space: Workspace }) {
     </header>
     <p className="notice" role="status">{notice}</p>
     {error && <div className="surface fuel-panel fuel-error"><p className="form-error" role="alert">{error}</p><Button variant="secondary" onClick={refresh}>Reintentar</Button></div>}
-    {!data ? (!error && <div className="surface fuel-empty muted" role="status">Cargando Gasolineras…</div>)
+    {!data ? (!error && <Skeleton kind="overview" label="Cargando Gasolineras…" />)
       : !data.settings ? <section className="surface fuel-panel fuel-activation">
         <Fuel size={30} aria-hidden />
         <h2>Activá Gasolineras en {space.name}</h2>

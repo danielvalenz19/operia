@@ -121,7 +121,7 @@ integrations.post<"/integrations/billing/start", { slug: string }>("/integration
 
   try {
     const result = await gateway("checkouts", key, {
-      items: [{ name: `Operia ${attempt.record.plan}`, currency: "GTQ", amount_in_cents: attempt.record.amountCents, quantity: 1,
+      items: [{ name: `Cuadrevo ${attempt.record.plan}`, currency: "GTQ", amount_in_cents: attempt.record.amountCents, quantity: 1,
         charge_type: "recurring", billing_interval: "month", billing_interval_count: 1 }],
       metadata: { operia_attempt: attempt.record.attemptId },
     });
